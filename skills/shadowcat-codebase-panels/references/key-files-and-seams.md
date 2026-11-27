@@ -104,8 +104,19 @@ Part of the shadowcat-codebase-panels skill. Read it before changing or reviewin
   (`minimized`/`metaMap`/`restore`) — `DockChipsContribution` (statusbar `panel-dock` region)
   reads the same bridge reactively, no second controller. `PanelsApi.isOpen(id)` is the live
   open-state read (`PanelsController.isOpen` via `locate`; the bridge answers `false` pre-bind)
-  that `LauncherMenu`'s `aria-checked` and the e2e `openPanel` helper depend on — `toggle` is
-  a genuine toggle, so any caller that means "ensure open" must read `isOpen` first.
+  that `LauncherMenu`'s `aria-checked` and the e2e `openPanel` helper depend on. `isOpen` is true for a
+  docked background tab, which is not on screen. `PanelsController.toggle` shows a panel that is
+  closed, minimized or open-but-hidden (a docked tab behind its group's active tab, a floating
+  window under another, or, when `PanelsControllerDeps.compact` reports the compact view, any
+  panel other than `PanelLayoutV1.compact.activeView`) and minimizes only one already in front. A
+  popped-out panel keeps the old behavior (minimize) because `open` would dock it back. Any caller
+  that means "ensure open" still reads `isOpen` and the panel's visibility first.
+  `PanelsApi.revealAnchor(anchor)` brings forward the docked or floating panel whose content holds
+  a `data-tour` anchor (compact: selects it as the shown view). `PanelHost` supplies the search
+  through `PanelsController.bindAnchorHolder` over its slot map with `findTourAnchor`, because a
+  background tab's content is out of the page; the controller itself imports no ui-kit value
+  (`PanelHost.test` stubs the media-query global before ui-kit loads). It never opens a minimized, closed or
+  popped-out panel; the bridge answers `false`, silently, before bind.
 - `panels: Module` (module wiring) — provides multi `PANEL_CONTRACT`
   (`shadowcat.panel`), contributes `PanelHost` into core-ui's singleton
   `shadowcat.surface:panel-host` with a fresh `new DockviewEngine(...)` per world session

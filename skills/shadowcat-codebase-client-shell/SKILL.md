@@ -42,6 +42,7 @@ plain-routed, not contributions. i18n is a framework-neutral core with a thin Sv
   - The ui_state persistence pipeline (leaf-key dirty tracking), theming, the performance mirror, multi-scene and viewed-scene seams, the asset pick seam, where the chat segment renderer lives, the chat and speak-as AppContext seams, canCreate and canDelete with role capabilities, the rejected-intent toast, firstChannel and buildMoveOp, and the single Update-op builder: references/session-state-theming-and-chat-seams.md.
   - Escape coordinator and dialogs, the drag controller, context menus, notification progress, keybindings, folder trees and shared ui-kit components: references/interaction-primitives.md.
   - New AppContext members (presence, member profiles, module status, portal, pause, chat-history recall) and their fixture rule, the route-prefix rule for client URLs, the onboarding tour contract and module, and the settings sections (backups, trash, port forwarding, account): references/session-features-onboarding-and-settings.md.
+  - Buttons (quiet bare button, variant classes, ghost hover fill, selected state), the reduced-motion root attribute and gated motion layer, title classes, panel host padding, the added theme tokens, the `slate-light` success value and its contrast test, and touch-size rules: references/buttons-motion-and-touch-styling.md.
   - Per-package notes for the entry, core-ui, panels, stage, topbar, statusbar, settings, game-settings, scene-browser, chat, combat-tracker, notes and tables modules, including the layout grid growth cap: references/ui-module-packages.md.
 
 **Reference files:**
@@ -53,6 +54,7 @@ plain-routed, not contributions. i18n is a framework-neutral core with a thin Sv
 | references/session-state-theming-and-chat-seams.md | ui_state persistence, theming, performance mirror, multi-scene, asset pick, chat and speak-as seams, canCreate and canDelete, reject toast, op builders | touching persistence, themes, scenes, chat wiring, or write helpers |
 | references/interaction-primitives.md | Escape, dialogs, drag, menus, notifications, keybindings, folder trees | adding any of those interactions |
 | references/session-features-onboarding-and-settings.md | New AppContext members, route prefix, tours, settings sections | adding an AppContext member, a tour, a settings section or a same-origin fetch |
+| references/buttons-motion-and-touch-styling.md | Button variants, ghost hover fill, selected state, motion gate, titles, panel padding, tokens, touch sizing | styling a button, hover or entrance animation, a panel root, a heading or a touch size |
 | references/ui-module-packages.md | Per-package notes for the shell and UI modules, layout grid | changing one of those modules or the layout |
 
 

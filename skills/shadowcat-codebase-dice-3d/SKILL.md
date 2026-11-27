@@ -137,6 +137,7 @@ with 3D dice off never downloads or initializes either.
   window blur) means a gesture began before the dice appeared, so no press is taken until it ends.
   Right/middle presses are never recorded there, since a native context menu can swallow their
   pointerup.
+- **Render size is measured, not assumed.** `DiceEngineOpts.pixelRatio` is optional (the engine uses 1 when omitted); `DiceOverlay` passes `dicePixelRatio`(devicePixelRatio, `renderScalePreferred`(ctx)) (the device ratio capped at 2, times the performance budget's render scale, read through the seam that takes the resolved `AppContext`). `cameraDistanceScale`(height) pulls the camera back (a multiplier of at least 1) once the overlay is tall enough that a die would pass 200 CSS px. `DiceEngine.resize` applies that distance, and `ensureEngine` calls it once after `init` because the overlay's ResizeObserver fires before the engine exists and again only on a size change.
 - **A `table_draw` tumbles too** — its `TableDrawSegment.outcome` carries the same
   `DieRecord` shape as a `roll_embed`, and nested draws recurse; a table draw is not
   recalculable, so it keys at recalc count 0.

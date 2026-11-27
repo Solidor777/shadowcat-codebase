@@ -23,10 +23,11 @@ Part of shadowcat-codebase-client-shell: per-package notes for entry, core-ui, p
   `shadowcat.panel`; defaults are launcher-closed for every panel except chat (docked right
   by default); game-settings gmOnly. `topbar` = `@shadowcat/module-topbar`: hosts
   `LauncherMenu` (open/close any registered panel by id via `AppContext.panels.toggle` — a
-  TOGGLE, so activating an already-open panel closes it; each item is a `role="menuitemcheckbox"`
+  TOGGLE that minimizes a panel already in front but brings a docked background tab, a covered
+  floating window or a non-shown compact view forward instead; each item is a `role="menuitemcheckbox"`
   whose `aria-checked` reads `AppContext.panels.isOpen(id)` live, `launcher-item-{panelId}`
   testids, a11y menu + focus management; the shell e2e suite's ONE idempotent `openPanel`
-  helper in `fixtures.ts` reads that attribute and clicks only when closed, dismissing the
+  helper in `fixtures.ts` reads that attribute and the panel slot's visibility (an open panel is given a short settle wait to appear, because clicking an open panel about to appear would minimize it) and clicks only when the panel is not on screen, dismissing the
   dropdown with Escape otherwise because the full-viewport launcher backdrop intercepts a second
   trigger click) + `Presence` (member
   roster; each badge's title and accessible label read `name (pronouns)` when the member's
