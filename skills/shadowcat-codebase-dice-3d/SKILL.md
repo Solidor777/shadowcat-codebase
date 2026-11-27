@@ -123,10 +123,16 @@ with 3D dice off never downloads or initializes either.
   in `DiceOverlay.test.ts`; the package's `vitest.setup.ts` stubs the canvas 2D context to
   `null` (the stage module's precedent), which `DiceEngine`'s label-texture builder guards
   on. Real pixel/physics behavior is browser-suite territory, never jsdom.
-- **The overlay never blocks the stage.** The host and canvas are `pointer-events: none`;
-  the single dismiss layer opts into pointer capture only while dice are visible (the
-  `STAGE_OVERLAY_CONTRACT` contract doc's own rule: a contributing component opts into
-  pointer capture on its OWN root element, never by default).
+- **The overlay never covers the stage.** The host, canvas and the keyboard dismiss button are all
+  `pointer-events: none`; no element sits over the stage to hit-test. `trackPointerDown` (a window
+  capture-phase listener) takes a press while dice show only when it is primary (button 0: left
+  mouse, touch, pen tip) and lands on the stage canvas of the overlay's own `.stage-host`: it clears
+  the dice, stops default action and propagation, and `swallowTakenClick` drops the click
+  that release still synthesizes. A right or middle press, and its contextmenu, are never touched and
+  reach the stage's own handlers unchanged. A primary pointer that went down and was not taken
+  (`earlyPointerIds`; cleared on pointerup, pointercancel and window blur) means a gesture began
+  before the dice appeared, so no press is taken until it ends. Right/middle presses are never
+  recorded there, since a native context menu can swallow their pointerup.
 - **A `table_draw` tumbles too** — its `TableDrawSegment.outcome` carries the same
   `DieRecord` shape as a `roll_embed`, and nested draws recurse; a table draw is not
   recalculable, so it keys at recalc count 0.
