@@ -118,8 +118,8 @@ Covers every key file and seam of the panel manager: the layout reducer, engine 
   reset the flag. A handler bound to this event that checks `#applying` gets a permanent `false`
   regardless of cause — worse than no guard, since it reads as protected. `#handleFloatingLayoutChange`
   instead diffs the freshly-read overlay-outer rect (`#floatingOverlayRect` — the group-level
-  `boundingBox` is deliberately NOT used: it measures the content element below the titlebar,
-  so a rect round-tripped through it drifts by the titlebar's height on every
+  `boundingBox` is deliberately NOT used: it measures the content element below the tab row,
+  so a rect round-tripped through it drifts by the tab row's height on every
   gesture→persist→recreate cycle) against `#lastFloatingRect`, a per-id cache
   `apply()`'s floating loop snapshots to the TREE's own rect on every reconcile (whether or not
   that iteration touched dockview); a `LayoutOp.resizeFloating` op's own round trip re-snapshots the

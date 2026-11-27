@@ -17,7 +17,7 @@ Part of shadowcat-codebase-client-shell: per-package notes for entry, core-ui, p
   vitest config compiles them with `emitCss: false`, since vitest never attaches an emitted CSS
   asset to the document); the grid's compact/expanded
   switch is keyed SOLELY off `sizeClass()` (48rem, `ui-kit`'s single breakpoint axis) — no
-  media query; `grid-template-rows` reserves a fixed `2rem` statusbar row in both states.
+  media query; `grid-template-rows` reserves a status bar row of `var(--statusbar-height)` (default `2rem`) in both states, which grows to `max(var(--statusbar-height), var(--input-height-coarse))` on a coarse pointer (see references/buttons-motion-and-touch-styling.md).
   panels = the panel manager ([[shadowcat-codebase-panels]]); stage = the canvas stage well
   (inviolable — never docked/floated/minimized); the panel modules each contribute one
   `shadowcat.panel`; defaults are launcher-closed for every panel except chat (docked right
