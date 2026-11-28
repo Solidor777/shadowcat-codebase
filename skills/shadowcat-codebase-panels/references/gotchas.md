@@ -4,6 +4,9 @@ Part of the shadowcat-codebase-panels skill. Read it before changing engine wiri
 
 ## Gotchas
 
+- **`compact.order` is also the known-panels set.** `placeNewRegistrations` treats an id already in `compact.order` as placed, so a closed panel stays in the order and is never re-defaulted by a later registration; `prune` drops an id only when it is unregistered. Close moves `compact.activeView` through `leaveCompact` to the nearest open panel after the closed one in `compact.order`, else the nearest before it, else `null`; opening a panel makes it the view. `prune` keeps a `null` `activeView` (it records that the user closed every panel; only a non-null view whose panel was dropped falls back to the first survivor). `placeNewRegistrations` seeds a null view from `persistedSource`'s view (else the first id) only when the layout had no known panels: it leaves the view `null` when the layout already has panels, or when `persistedSource` records a null `activeView` over a non-empty order, so a reload with every panel closed stays closed.
+- **An absent saved layout is not a reset.** `decodeLayout` returns the fallback with `reset: false` and `source: null` for `null`, `undefined` and `{}` (a world with no stored `panelLayout` blob); a present but malformed blob, an empty array included, sets `reset` and fires the `onReset` toast. The default layout is persisted on the first layout change, or when `PanelsController.syncRegistrations` places a late registration.
+
 - `register()` runs once per world entry (fresh ModuleRegistry per WorldSession) — one
   DockviewEngine per session, not app-wide. **FakeEngine reaches NO production path**: it is the
   default only when a caller mounts `PanelHost` WITHOUT an `engine` prop

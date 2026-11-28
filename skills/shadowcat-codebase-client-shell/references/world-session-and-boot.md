@@ -148,7 +148,7 @@ Part of shadowcat-codebase-client-shell: moveRequest/onMoveStream, shared ruler,
   activating. Any future change to this seam must keep the synchronous pre-await set — do not
   "simplify" it to an after-await assignment.
   **`leave()` is a PARTIAL teardown, and the latches are what makes that dangerous.** It stops and
-  drops the `WsClient` and resets `state`/`role`/`world`/`#gmViewedScene`, but does NOT clear
+  drops the `WsClient` and resets `state`/`role`/`world`/`#gmViewedScene`/`worldName`, but does NOT clear
   `store`/`documents`, module registrations, or EITHER latch. That is correct only because
   `App.leaveWorld` discards the instance and constructs a fresh `WorldSession`. Reuse one
   across `leave()` → `enter()` and it carries the PREVIOUS world's state into the new one: `store`/
@@ -158,6 +158,8 @@ Part of shadowcat-codebase-client-shell: moveRequest/onMoveStream, shared ruler,
   render the previous world's contributions — stale cross-world content, NOT an empty screen, which
   is the harder failure to notice. Treat `WorldSession` as single-use per world entry. (Distinct
   from what the latch split itself guards, which is a FAILED first activation being cached.)
+
+- **`worldName` is best-effort and never blocks boot.** `AppContext.worldName` mirrors `WorldSession.worldName`: `enter()` seeds it with the world id, and each Welcome starts a `listWorlds()` read (not awaited, so a slow list never delays the member fetch, topology reconcile or scene re-subscribe) that swaps in the display name. A failed read keeps the id; a read that lands after `leave()` is dropped (the `#left` check), and `leave()` resets it to `""`. Read it at use time; it changes after the first Welcome.
   **Two more boundaries worth knowing before relying on `enter()`:** it resolves when the connect
   ATTEMPT SETTLES — `WsClient.open` catches a failed `connect` and schedules a reconnect instead of
   rejecting — so resolution implies neither an open transport nor a usable world; Welcome, module
