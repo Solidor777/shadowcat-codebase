@@ -10,7 +10,7 @@ The optional UX audit walk: Playwright specs that drive each user flow at every 
 
 ## Owner input rule
 
-A walk proves a user can reach a control, so it uses coordinate input only (mouse, touchscreen, keyboard through `WalkInput`). Banned in walk sources: every Playwright locator action (`click`, `fill`, `press`, `focus`, scrollIntoViewIfNeeded, ...), `force: true`, dispatchEvent, and evaluate-clicks. The one exception is selectOption inside `ux-walk/input.ts`, called only after a coordinate tap proved the select reachable. `click-rule.test.ts` (in `e2e-support/`) enforces it by scanning tracked walk sources (`findLocatorActions`).
+A walk proves a user can reach a control, so it uses coordinate input only (mouse, touchscreen, keyboard through `WalkInput`). Banned in walk sources: every Playwright locator action (`click`, `fill`, `press`, `focus`, scrollIntoViewIfNeeded, ...). Banned in every tracked e2e spec and support file: `force: true`, dispatchEvent and evaluate-clicks (`findBypasses`); the locator-action ban is checked by `findLocatorActions` over the tracked walk sources. The one exception is selectOption in `src/client/shell/e2e-support/ux-walk/input.ts`, called only after a coordinate tap proved the select reachable. `click-rule.test.ts` (in `src/client/shell/e2e-support/`) enforces these rules.
 
 ## Server kinds, labels, media
 
