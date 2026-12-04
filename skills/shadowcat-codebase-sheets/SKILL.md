@@ -95,14 +95,14 @@ the sheet, and opens/focuses the panel. This is the seam mods use to add their o
   preserve JSON object KEY ORDER — `Object.entries` iteration order places a rename's new key at
   the end, same as any other remove-then-insert — only the field's PARENT (`basePath`) is
   preserved.
-- `@shadowcat/module-sheet-fallback`/`-actor`/`-item`/`-note`/`-table` — the five generic sheets,
-  each `sheetContract` registered (fallback at `-Infinity`, the other four at `0`). `sheet-item`
+- `@shadowcat/module-sheet-fallback`/`-actor`/`-item`/`-note`/`-playlist`/`-table` — the six generic
+  sheets, each `sheetContract` registered (fallback at `-Infinity`, the other five at `0`). `sheet-item`
   introduces the client-only `ITEM_DOC_TYPE` doc_type ([[shadowcat-codebase-documents-permissions]])
   and the roll-to-chat affordance, posting to `firstChannel(ctx.documents)` (`@shadowcat/core`) —
   never a hardcoded `"general"` literal — with the roll button disabled while it resolves `null`
   (the pre-resync window before the server-seeded channel registry arrives); gated by
   `isDiceNotation`. `sheet-note`/`sheet-table` are documented in full in references/notes-tables-sheets.md (Notes/tables sheets).
-  Seam-only: none of the five imports any other `@shadowcat/module-*`.
+  Seam-only: none of the six imports any other `@shadowcat/module-*`.
   **`basePrefix` derivation pattern (`ActorSheet`/`ItemSheet`):** the three-band document
   restructure (envelope `name` / typed `engine` / opaque `system`) put `name`/`engine` at the SAME
   tree node as `system` — `systemPrefix` (the `SheetTarget.writePrefix` from `resolveDocRef`) is
@@ -196,7 +196,7 @@ Covers the shipped note and table sheet modules: the note body renderer, the dra
 - **Generated API** — `/api/ts/modules/_shadowcat_core.html` (TypeDoc — the `sheets` module),
   `_shadowcat_ui-kit.html` (`SheetsController`/`SheetHost`/`SystemTreeEditor`),
   `_shadowcat_module-sheet-actor.html`, `_shadowcat_module-sheet-fallback.html`,
-  `_shadowcat_module-sheet-item.html`, `_shadowcat_module-sheet-note.html`,
+  `_shadowcat_module-sheet-item.html`, `_shadowcat_module-sheet-note.html`, `_shadowcat_module-sheet-playlist.html`,
   `_shadowcat_module-sheet-table.html`. Produce with `pnpm build:all`.
 - Relationships: `graphify query "sheets registry openDocument SheetsController resolveDocRef pickSheet setField"`.
 - Panel-manager internals sheets mount into: [[shadowcat-codebase-panels]].
