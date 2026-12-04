@@ -61,3 +61,5 @@ Part of shadowcat-codebase-client-shell: per-package notes for entry, core-ui, p
   `canCreate`/Delete on `canDelete`, and are the panel-level consumers of `buildNoteDoc`/
   `buildTableDoc`/`buildMoveOp`/`firstChannel` in references/session-state-theming-and-chat-seams.md. The doc_type sheets these panels open into
   (`NoteSheet`/`TableSheet`) belong to `shadowcat-codebase-sheets`, not here.
+
+- **Scene browser and scene settings write bounds with the picture.** `SceneBrowserPanel.setBackground` writes `engine.background` and, when the picked asset has a known size, `/engine/bounds` (`boundsEditForPicture`) and removes `backgroundOffset` and `backgroundScale` in the same update (the new picture starts at the origin at scale 1). `SceneSettings.setGrid` (game-settings) looks the picture up first (a failed lookup resolves to no picture), reads the grid AFTER that await so an edit that lands during the lookup is its base, and always applies the grid edit; bounds are added only when the picture size is known. See references/regions-portals-placements-and-bounds.md in `shadowcat-codebase-scene-rendering`.

@@ -12,7 +12,7 @@ Read before touching the render engine's first-fit logic, wall drawing or pickin
 
 ## First camera fit waits for vision, per scene
 
-- `RenderEngine.fitOnFirstFrame` fits once per viewed scene (`fittedScene`), on the first ticker frame with a viewport, the scene document and, when `subscribeScene` is wired and `RenderEngineOpts.fitWaitsForVision` is not `false`, `visionSeen`.
+- `RenderEngine.fitOnFirstFrame` fits once per viewed scene AND background (`fittedScene`, `fittedBackground`: picking a different background picture on the viewed scene refits like a scene switch), on the first ticker frame with a viewport, the scene document and, when `subscribeScene` is wired and `RenderEngineOpts.fitWaitsForVision` is not `false`, `visionSeen`.
 - `visionSeen` means the held vision input belongs to the viewed scene. A `vision` frame (applied or watermark-deferred) sets it. `reapplyViewedScene` resets it on a scene switch to "a payload exists and its mode is `all`": an unfogged payload is complete for any scene, so a GM roaming to another scene (who gets no new frame) must not wait.
 - A host whose viewer is never fogged (the GM) passes `fitWaitsForVision: false`, so the fit cannot wait on a frame that never comes.
 - `fitRect` reads a watermark-deferred frame (`pendingDerived`) rather than waiting for the watermark, so a viewer who joins a quiet world still fits. Order: unfogged = scene bounds; masked = bounding box of revealed polygons, else own tokens, else scene bounds.
