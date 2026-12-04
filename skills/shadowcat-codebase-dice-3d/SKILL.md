@@ -142,6 +142,8 @@ with 3D dice off never downloads or initializes either.
   `DieRecord` shape as a `roll_embed`, and nested draws recurse; a table draw is not
   recalculable, so it keys at recalc count 0.
 
+- **`DiceEngine.init` is built once and shared.** It memoizes the one in-flight construction, so concurrent callers (overlapping rolls, `throwDice`) await the same promise; constructing twice would split dice across two physics worlds and leave dice `clearDice` cannot free. A `dispose` racing the import makes the construction a no-op.
+
 ## Pointers
 
 - User-facing module page: `docs/site/modules/dice-3d.md`.

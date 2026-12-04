@@ -137,7 +137,8 @@ plain-routed, not contributions. i18n is a framework-neutral core with a thin Sv
 
 | File | Holds | Read it when |
 |---|---|---|
-| references/ui-kit-shared-controls.md | `SettingsSection`, `AppContext.tours`, `OverflowBar`, `createArrowGroup`, `ContextMenuItem.reason`/`createBubble`, `KeybindingOptions.when`, `StoredPreference`/`LayoutChoice`, Select test helpers | Adding a control, preference or keybinding in ui-kit |
+| references/ui-kit-shared-controls.md | `SettingsSection`, `AppContext.tours`, `OverflowBar`, `createArrowGroup`, `ContextMenuItem.reason`/`createBubble`, `KeybindingOptions.when`, `StoredPreference`/`LayoutChoice`, Select test helpers, the settings "Saved" note, `--toolrail-width` and the token-parity rule | Adding a control, preference or keybinding in ui-kit |
+| references/ux-walk-suite.md | the UX walk specs and support code, the coordinate-input owner rule and click-rule test, server kinds, labels, media folders, `e2e:build:release`, UX_WALK_IPAD_ENGINE | Writing or running a UX walk flow |
 
 ## Pointers
 

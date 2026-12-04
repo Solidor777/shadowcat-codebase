@@ -157,3 +157,4 @@ Part of the shadowcat-codebase-assets skill; read it when changing or consuming 
   explicit fourth argument; the `0` default serves a caller with no sibling list to allocate an
   append key from.
 
+- **Upload queue placement.** `AssetBrowser` renders `UploadQueue` inside its controls snippet, directly under the upload control (the snippet is rendered by both the horizontal and vertical layouts), not at the bottom of the content area.

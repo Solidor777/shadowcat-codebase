@@ -1,0 +1,25 @@
+# UX walk suite
+
+The optional UX audit walk: Playwright specs that drive each user flow at every device profile and record per-step screenshots, video and a `run.json`. It is never a gate: absent from the gate manifest and CI.
+
+## Layout
+
+- Specs: `src/client/shell/ux-walk/flows/*.spec.ts` (plus `checks/` harness and seed checks); config `ux-walk/playwright.config.ts` (one project per `WALK_PROFILE_IDS` entry, one worker, no `webServer`). Rest-state flows (`rest-*.spec.ts`) run only on the `REST_MATRIX` profiles.
+- Support code: `src/client/shell/e2e-support/ux-walk/` (`input.ts` `createWalkInput`, `session.ts` `WalkSession`, `stage-cells.ts`, `walk-fixture.ts`, `seed-world.ts`, `profiles.ts`, `records.ts`, `geometry.ts`, `steps.ts`).
+- Run: `pnpm --filter @shadowcat/shell ux:walk <flowId>`; it runs `e2e:build:release` first. The walk starts the RELEASE binary (`startServer` with `profile: "release"`), so a stale or missing release build is the first thing to check.
+
+## Owner input rule
+
+A walk proves a user can reach a control, so it uses coordinate input only (mouse, touchscreen, keyboard through `WalkInput`). Banned in walk sources: every Playwright locator action (`click`, `fill`, `press`, `focus`, scrollIntoViewIfNeeded, ...), `force: true`, dispatchEvent, and evaluate-clicks. The one exception is selectOption inside `ux-walk/input.ts`, called only after a coordinate tap proved the select reachable. `click-rule.test.ts` (in `e2e-support/`) enforces it by scanning tracked walk sources (`findLocatorActions`).
+
+## Server kinds, labels, media
+
+- `WalkServerKind` (`walkServerKind` option, `test.use`): `seeded` (default, tour offers off), `seeded-with-tours`, `empty-with-tours` (first-run, no admin). Each test gets its own data folder.
+- UX_WALK_LABEL (`resolveWalkLabel`, `[a-z0-9-]+`, default `latest`) names the media folder; media lands in `docs/ux-audit/media/<label>/<flow>/<profile>/<role>/` (`mediaDir`, `stepFileName`). Media is regenerated, not committed.
+- UX_WALK_IPAD_ENGINE (`IPAD_ENGINE_ENV`, `resolveIpadEngine`): webkit (default) or `chromium` for the iPad profiles; anything else throws.
+
+## Gotchas
+
+- `watchPixels` reads the stage canvas's drawing buffer (toDataURL), never a page screenshot: Playwright WebKit on Windows stops capturing a WebGL canvas after it is resized, while the buffer stays correct. It is a weak signal (a hover preview also repaints).
+- Scroll-aim budget: `MAX_AIM_WHEELS` is 10 wheel steps of up to 400 px. A control further down raises `UnreachableControlError` (offscreen) and the step is recorded blocked; that is a usability finding, never a reason to widen the budget.
+- `viewCentreCell` reads the stage host's `data-camera-center`; flows anchor authored cells there, because the camera fits the whole map and the map origin can lie outside the view.

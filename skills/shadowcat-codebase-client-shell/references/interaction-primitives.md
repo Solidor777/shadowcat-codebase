@@ -41,3 +41,5 @@ Shared client interaction seams in `@shadowcat/core` and `@shadowcat/ui-kit`. Re
 
 - A test file name that differs from another only by case collides on a case-insensitive filesystem; keep test file names distinct beyond case.
 - A drag or menu test never touches layout (jsdom has none): it drives pointer events by hand and declares its environment explicitly, per the core skill's vitest invariant.
+- **Tour offer and hint placement.** `TourOffer` and `TourHint` are fixed toasts whose left edge is `--toolrail-width` plus `--space-3`, so they never cover a tool-rail button; the narrow-viewport rule spans the width because the compact layout has no side rail.
+- **Setup keyboard room.** `Setup.svelte`'s `revealField` (form focusin) scrolls a focused text input to the top of the view and sets `typing`; on a coarse pointer `.entry.typing` adds half a viewport of trailing margin so the scroll can succeed with the touch keyboard open. A focused button is never scrolled (it would move under the tap).
