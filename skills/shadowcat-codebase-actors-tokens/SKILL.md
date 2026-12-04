@@ -154,6 +154,8 @@ Per-module entries for the scene-docs module, token node specs, conditions and b
   `SyncState.template_changed` by the merge engine (`placementExclusions("token")`). See
   `shadowcat-codebase-templates`.
 
+- `ActorOptionsEditor` (actors module; props `docId`, `basePrefix`) holds the token-option editors (bars, nameplate, facing, visual) and their raw-`old` OCC writes. It is shared: `TokenActorEditor` (inspector, GM-only, linked actor) is a thin gate wrapper around it, and `ActorSheetSection` (contributed under `ACTOR_SHEET_SECTION_CONTRACT`, GM-only, "Token options") mounts it inside the actor sheet with `basePrefix` derived from the sheet's `systemPrefix`. Change the editors there, not in either wrapper.
+
 ## Pointers
 
 - **Generated API** — `/api/rust/shadowcat/data/engine/token/` (rustdoc, private items included —
