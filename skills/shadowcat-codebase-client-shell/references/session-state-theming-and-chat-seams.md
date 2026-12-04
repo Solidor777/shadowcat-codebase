@@ -210,3 +210,4 @@ Part of shadowcat-codebase-client-shell: the ui_state persistence pipeline, them
   wrap it; `CombatController`, scene-tools' `controller.svelte.ts`, `ToolRail`, and every panel that
   edits a field call it directly or through those wrappers. A multi-document batch composes several
   `buildUpdate` results into one `dispatchIntent`. No module hand-builds an `op: "update"` literal.
+- **Fonts and form-field edge.** The shell bundles its fonts through `@fontsource/lato` and `@fontsource/open-sans` imports in the shell's `main.ts` (no network font request): `--font-display` (Lato, headings) and `--font-sans` (Open Sans, body) are in the primitives, `--font-mono` and `--font-weight-bold` are the tokens a component uses instead of a literal family or weight. `--border-field` is the form-field edge colour (above 3:1 on the field fill `--surface-overlay`); `Select` draws its edge with it, while `--border` stays for dividers and cards.

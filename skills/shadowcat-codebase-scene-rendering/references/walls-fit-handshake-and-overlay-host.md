@@ -5,7 +5,8 @@ Read before touching the render engine's first-fit logic, wall drawing or pickin
 ## Wall drawing and picking follow `sceneShowsWalls`
 
 - `sceneShowsWalls(engine)` (`@shadowcat/core`) is the ONE definition of "this scene draws its walls unaided": `wallsVisible === true`. The render engine's wall layer and the select tool's wall pick both read it. While it is `false`, a plain wall is drawn only for the wall tool and is not hit-testable by the select tool.
-- `isDoorWall(engine)` (`door != null`) keeps a door drawn and pickable while walls are hidden, so a player can still open and close it. The server mirrors this by keeping a door wall readable (see `shadowcat-codebase-documents-permissions`, wall visibility).
+- `isDoorWall(engine)` (`door != null`) keeps a door drawn and pickable while walls are hidden, so a player can still open and close it. It is the display mirror of the server's door test, which is the authority (`engine_has_door`, see `shadowcat-codebase-documents-permissions`, wall visibility); the two differ on a `door` value that is no `DoorState`, so keep the door states they accept the same.
+- `SceneTool.revealsWalls` (set only by the GM-only wall tool) makes the render engine's `wallsShown` draw every wall while that tool is active, whatever `sceneShowsWalls` says; the wall layer reconciles on the tool change. A new tool that needs the walls drawn sets it instead of editing the scene flag.
 - `WALL_COLOR` is exported once from the render layer's wall view and imported by scene-tools; the wall tool's preview stroke and the drawn wall share it. Never restate the colour.
 - The wall tool's pick is scoped to the viewed level, and a click on empty canvas clears the pick.
 
@@ -22,6 +23,17 @@ Read before touching the render engine's first-fit logic, wall drawing or pickin
 - The backend's `setDefaultTokenArt` is OPTIONAL: until supplied, or on a backend that does not implement it, no default image is drawn.
 - `PixiBackend` creates its application with `preserveDrawingBuffer: true`. The engine draws only on change and idles; WebKit recomposites an idle canvas from the live drawing buffer, which a presented frame leaves cleared otherwise, so a capture shows no map or walls. Do not remove it.
 - `BackgroundSpec` (`url`, `x`, `y`, `scale`, absent = 0/0/1) is the single statement of the map picture's placement; `PixiBackend` and `MockBackend` reference it. `GridSpec.opacity` (`0..1`, absent = `DEFAULT_GRID_OPACITY`) hides the lines at 0.
+
+## Reveal wait and fit-to-visible
+
+- On each scene load the engine hides the content while the background and first-frame token pictures load, then shows it and reports through `RenderEngine.onReveal` with a `RevealOutcome`: `"loaded"`, `"failed"` (failed parts draw their fallback) or `"timeout"` after `STAGE_REVEAL_TIMEOUT_MS`. `onHold` reports the start of a hold. `Stage` registers both before `start`, because `start` can hold or reveal synchronously, and notifies the user on a non-`"loaded"` outcome.
+- `SceneToolHost.fitToVisible` (`RenderEngine.fitToVisible`) snaps the camera to `fitRect`'s rectangle (the rule in the section above), scale clamped to `FIT_MIN_SCALE`..`FIT_MAX_SCALE`; `fitOnFirstFrame` calls it once per scene.
+
+## Scene-tool bridge and the inspector (scene-tools)
+
+- Another module turns a tool on through `ctx.scene.requestTool(id)` (ui-kit `sceneInteraction`); exactly one handler answers, set with `onToolRequest` (a later call replaces it). `ToolRail` registers it, calls `ToolController.requestTool`, and opens `scene-tools:options` on success; `requestTool` returns `false` when no handler is registered or the tool is refused. Callers: the scene browser's levels button (`"levels"`) and the scene settings' Edit grid button (`"grid"`).
+- `ToolOptionsPanel` (panel `scene-tools:options`) renders `ToolOptions` for the rail's controller; `LevelsEditor` (the scene's floors, committed as the whole array) lives in scene-tools and shows in `ToolOptions` while the GM's active tool is `"levels"`.
+- `InspectorPanel` (panel `scene-tools:inspector`, docked right in group `inspector` with `startClosed: true`, so it is registered and launchable but absent from the default layout) shows the selected object: the entity the controller is editing, else `effectiveTokenFor(ctx)`. It renders every `INSPECTOR_SECTION_CONTRACT` contribution (`inspectorSection.appliesTo`: token, wall, light, region, drawing or template, ordered by `order`). scene-tools contributes one `SelectionInspector` per scene entity type; the actors module contributes the token section.
 
 ## Overlay host and level inset
 

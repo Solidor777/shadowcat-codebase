@@ -131,7 +131,7 @@ Case table for the "NEVER FORK A DECISION ACROSS TWO PATHS" invariant in SKILL.m
   `.svelte`, which is why this is a script gate). Each rule names the banned member, its owner,
   the files allowed to mention it and the seam that replaces it: the randomUUID rule allows
   `SEAM_FILE` (`randomUuid`) plus its own test file `uuid.test.ts`; the mediaDevices and
-  audioWorklet rules allow `MIC_SEAM_FILE` (`micVad`'s `MicVadDeps.isAvailable` feature check).
+  audioWorklet rules allow `MIC_SEAM_FILE` (`micVad`'s `MicVadDeps.isAvailable` feature check); the clipboard rule allows `CLIPBOARD_SEAM_FILE` (`copyText` in `@shadowcat/ui-kit`, which uses the clipboard write on a secure page and a selection-and-copy-command fallback otherwise, and resolves `false` rather than rejecting).
   The caches rule matches the bare identifier only when the file declares no VALUE binding of
   that name (a type-only import or a function-type parameter does not shadow it). Only members
   whose ABSENCE BREAKS the client are ruled; a member merely READ as a property yields `undefined`

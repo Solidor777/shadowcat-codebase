@@ -17,6 +17,7 @@ Part of shadowcat-codebase-client-shell: the system contract, i18n, selection cl
   chain (engine → system-defaults → world → scene) `resolve_combat_rules`/
   `resolveSettingProvenance` resolve server- and client-side — see `shadowcat-codebase-combat`
   for the resolver and the combat-specific `CombatDefaults` shape this chain carries.
+- `isParseableLocale(code)` (`@shadowcat/core`) is true when the Intl canonical-locale check accepts the tag; `I18n.addMessages` refuses (logs one warning, adds nothing) a locale it rejects, because the Intl display-name, collator and plural-rules objects throw a range error for such a code wherever the locale list is shown.
 - `t(key, params)`, `locale()`, `plural(key, count, params)`, `compare(a, b)` — the `i18n` Svelte
   adapter over core's `I18n`; catalogs in `ui-kit/src/locales/`. `I18n` resolves a key/entry
   missing from the active locale's catalog against `fallbackLocale` (constructor arg, default

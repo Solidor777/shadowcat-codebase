@@ -54,7 +54,7 @@ Continues "Key files & seams" from key-files-and-seams-02-protocol-http-auth-cli
   fails until the new tag is listed.
 - **Session pause** (`ws::session_pause`): one rule for every refusal path. The `ClientMsg::Intent`
   arm of `ws::conn` asks `intent_refusal`; typed requests (`MoveRequest`, a `ChoosePortal` that
-  picks a destination, the eight combat intents) ask `msg_refusal`, classified by `blocks_msg`.
+  picks a destination, the ten combat intents) ask `msg_refusal`, classified by `blocks_msg`.
   `ClientMsg::combat_request_id` is the one list of the combat intents `blocks_msg` reads. A refusal is a `MoveError`, `PortalChoiceError` or `CombatError` carrying `RejectReason::Paused`,
   which `WsClient` maps to `SessionPausedError`; an intent refusal is a `Reject`. A GM is never
   refused, and server-authored writes (`WriteOrigin::CombatTransition`, region triggers) never

@@ -1,0 +1,11 @@
+# Sheet window sizes, the provider picker and the shared Select
+
+Read before changing `SheetMeta`, `SheetsController`'s open path, the remembered sheet sizes, or a sheet's dropdown controls.
+
+- `pickSheetContribution(registry, doc)` returns the winning provider's whole `Contribution` (its id, component and `SheetMeta`); `pickSheet` returns only that `component`. `SheetsController` uses the contribution form because it needs the id and the size. Ordering, priority tie-break and dedup rules are the ones in SKILL.md.
+- `SheetMeta.defaultSize` (`Partial<Record<DeviceClass, PanelSize>>`) is the size a provider's window opens at, per device class; a class left out opens at the panel manager's own default. The actor, item and fallback sheets declare pc, tablet and phone sizes; the note, table and playlist sheets declare none.
+- `deviceClass()` (ui-kit, reactive) is `"phone"` for a compact viewport, else `"tablet"` when the primary pointer is coarse, else `"pc"`; jsdom reads `"pc"`. It reads `isCompactViewport`, so the phone/tablet boundary lives in one place.
+- Open size order in `SheetsController`'s `#register`: the remembered size for key `"<contributionId>|<deviceClass>"`, else `SheetMeta.defaultSize[deviceClass]`, else the panel manager default. The remembered size is keyed by provider id, not document, so every sheet of one kind shares it.
+- Recording: `PanelsApi.onResized` fires on a user resize; the controller maps the panel id to its size key (`#sizeKeys`, dropped by `closeDocument`) and calls `SheetsControllerDeps.setSheetSize`. The shell's `setSheetSize` writes `global.sheetSizes` (the account's global state, `sessionState`) and persists only that key; an equal size is a no-op.
+- The window title is a `PanelTitle` reading the name of the document the sheet SHOWS at the sheet's own base prefix (an embedded item or an instanced token's actor is titled by its own name); null falls back to the generic label.
+- Sheet dropdowns use ui-kit's `Select` (`label`, `options`, `value`, `onchange(picked)`, `testid`, `disabled`), not a native select element. The actor sheet's GM-only owner `Select` writes `/owner` on the actor itself (`systemPrefix === "/system"` only; every linked token resolves ownership through the actor) with the raw stored `owner` as the OCC pre-image.

@@ -1,0 +1,8 @@
+# Group header actions, floating overlay order, startClosed and live titles
+
+Read before touching a dock group's header buttons, floating-window stacking, a panel's default placement or a panel's title.
+
+- `GroupHeaderActions` (`engine/headerActions`) draws a dock group's header buttons. It reads the group through a structural slice (no docking-library import) and offers a zone collapse button through `ZoneCollapseControl` (`zoneOf`, `isCollapsed`, `emit`, `subscribe`). The button emits the collapse-zone `LayoutOp`, which keeps the zone's `size`, and is a no-op when the zone is already in the requested state. A group that is not a docked zone group gets no collapse button.
+- Floating windows are ordered by a patch to `dockview-core` (`patchedDependencies` in the root `package.json`): the overlay stacking list writes its level to `data-sc-overlay-level` instead of `aria-level`, and the render container reads the same attribute for the focus container's z-index. A dockview upgrade must re-create the patch; `dockview.test` reads the attribute, so a lost patch fails there.
+- `DefaultPlacement` (docked) accepts `startClosed: true`: the panel is registered and listed in the launcher but left out of the default layout; opening it places it at its `defaultPlacement`. The scene-tools inspector uses it.
+- `PanelMeta.title` is a `PanelTitle` (`get()`, `subscribe`): the host shows its text while `get()` returns a string and falls back to the translated `labelKey` on `null`. It changes independent of any `apply()` cycle, like `PanelBadge`. `SheetsController` supplies each sheet's document name through it.

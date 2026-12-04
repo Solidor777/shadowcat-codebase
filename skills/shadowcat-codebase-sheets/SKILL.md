@@ -37,19 +37,19 @@ the sheet, and opens/focuses the panel. This is the seam mods use to add their o
       (see Hard Invariants: the panelId-collision rule).
     - embedded child (`docId` + `embeddedPath`) → `/embedded/<coll>/<idx>/system`.
     - fail-closed: every dangling/raw/malformed ref returns `null`, never throws.
-  - `pickSheet(registry, doc) -> component | null` — doc_type providers + the `*` fallback,
+  - `pickSheetContribution(registry, doc) -> Contribution | null` (`pickSheet` returns its `component`) — doc_type providers + the `*` fallback,
     match-filtered, priority DESC (relational comparison, not subtraction — `-Infinity` ties would
     produce `NaN` otherwise), tie-broken by lexicographically LOWEST registering module id,
     deduped by `Contribution` object identity (not id string — ids aren't namespace-unique across
     contracts).
   - `isDiceNotation(s)` — client-only heuristic (`NdM[+-K]`) gating the roll-to-chat affordance;
     the server owns real parsing.
-- The client `contributions` module — `Contribution.sheet?: SheetMeta { priority; match? }`;
+- The client `contributions` module — `Contribution.sheet?: SheetMeta { priority; match?; defaultSize? }` (`defaultSize` is a per-`DeviceClass` opening size, see references/sheet-sizes-and-picker.md);
   `ContributionRegistry.entriesFor(contract)` (module-tagged, `pickSheet`'s data source);
   `DefaultPlacement` includes `{ kind: "floating" }` alongside `docked`/`minimized`.
 - The ui-kit `sheetsController` module — `SheetsController` (shell-constructed like
   `PanelsBridge`; imports no module): `openDocument(ref)` (resolve → dedup via internal panelId
-  map → `pickSheet` → register `Contribution` → `panels.open`, or `panels.focus` if already
+  map → `pickSheetContribution` → register `Contribution` → `panels.open`, or `panels.focus` if already
   registered), `closeDocument(panelId)` (disposes the contribution AND closes the panel —
   symmetric), `restoreFromPersisted(blob)` (boot restore: deep-walks the persisted layout blob
   for any `sheet:*` string, reverse-parses `docId`+`embeddedPath` from the id shape, re-registers
@@ -211,3 +211,4 @@ Covers the shipped note and table sheet modules: the note body renderer, the dra
 | File | Holds | Read it when |
 |---|---|---|
 | references/notes-tables-sheets.md | The full Notes/tables sheets section | Changing or reviewing the note or table sheet modules |
+| references/sheet-sizes-and-picker.md | `pickSheetContribution`, `SheetMeta.defaultSize`, `deviceClass`, the remembered `sheetSizes`, the sheet title, `Select` in sheets | Changing how a sheet window opens or sizes, `SheetMeta`, or a sheet dropdown |

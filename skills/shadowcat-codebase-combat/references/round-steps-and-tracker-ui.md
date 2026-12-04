@@ -5,7 +5,7 @@ Read before editing `combat::transition`'s round steps, `combat::history`'s rete
 ## Intents
 
 - `combat::handle_combat_intent` dispatches **ten** `ClientMsg::Combat*` variants: `CombatStart`, `CombatPause`, `CombatEnd`, `CombatAdvance`, `CombatRewind`, `CombatAdvanceRound`, `CombatRewindRound`, `CombatRoll`, `CombatResource`, `CombatSort`. `run_intent` and `ws::conn`'s routing match both name all ten; adding an eleventh means editing both (and the request-id match the session pause reads).
-- `CombatAdvanceRound` and `CombatRewindRound` are GM-only in `combat::authorize`, in the arm with `CombatStart`/`CombatPause`/`CombatEnd`/`CombatRewind`. They never take the `TurnControl::OwnerMayEnd` owner path: an owner may end their own turn, never skip or rewind a round. A refused command commits nothing and writes no history.
+- `CombatStart`, `CombatPause`, `CombatEnd`, `CombatRewind`, `CombatAdvanceRound`, `CombatRewindRound` and `CombatSort` are GM-only in `combat::authorize` (its catch-all arm, which consults no combatant). The two round intents never take the `TurnControl::OwnerMayEnd` owner path: an owner may end their own turn, never skip or rewind a round. A refused command commits nothing and writes no history.
 - `transition::advance_round_with_trigger_plan` walks to the first turn of the next round and writes one history record per turn crossed, in ONE command. `CombatAdvanceRound` is one of the three intents (with `CombatStart` and `CombatAdvance`) that return crossed boundaries for `Room::commit_combat_and_fire`.
 
 ## Rewind by round

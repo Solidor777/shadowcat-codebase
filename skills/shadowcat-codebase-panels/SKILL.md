@@ -173,6 +173,7 @@ Covers the panel manager gotchas: per-session registration, FakeEngine scope, en
 | references/key-files-and-seams.md | Key files and seams of the panel manager | changing or tracing panel layout, engine, controller, host or bridge code |
 | references/gotchas.md | Panel manager gotchas | touching engine wiring, pop-outs, floating geometry or registration, or debugging a panel |
 | references/tab-strip-fit-and-named-layouts.md | `TabStripFit` (icon-only tabs by header room), `TabSizer`, named layout store and apply | Touching tab overflow behavior or saved layouts |
+| references/header-actions-overlay-order-and-start-closed.md | `GroupHeaderActions` and zone collapse, the dockview overlay-level patch, `startClosed`, `PanelTitle` | Touching group header buttons, floating-window stacking, default placement or panel titles |
 
 ## Pointers
 
