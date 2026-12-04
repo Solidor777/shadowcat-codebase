@@ -83,6 +83,7 @@ Per-feature traps: egress test harnesses, malformed Intent frames, Hello and sna
 |---|---|---|
 | references/key-files-and-seams.md | The "Key files & seams" section: file-by-file map of ws, http, auth and the client store | Editing or locating code in those areas |
 | references/gotchas.md | The "Gotchas" section: egress, resync, correlated requests, relays, audio, move streams, docs ratchet | Changing any of those behaviors, or debugging them |
+| references/admin-password-floor-and-field-errors.md | The 12-character admin floor, who calls `validate_password_policy`, `UnprocessableField` bodies, config-admin startup failure | Touching account creation, password change/reset, first-run setup or config-seeded admins |
 
 ## Pointers
 

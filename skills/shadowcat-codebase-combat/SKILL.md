@@ -29,7 +29,7 @@ never `embedded`); resource-registry is a singleton config doc the engine ships 
 resources like movement are data, not built in); effect carries a typed `engine` band (activation,
 transfer, clock-bound duration/lifecycle) so expiry is server-driven rather than system-only;
 combat-history is a GM-only child document recording turn-boundary snapshots for rewind/
-fast-forward. On top of the document layer, a fixed set of eight combat intents dispatch through
+fast-forward. On top of the document layer, a fixed set of ten combat intents dispatch through
 one server-owned pipeline (`combat::handle_combat_intent`) that loads a snapshot, authorizes,
 resolves a pure transition into one command's ops, and commits it under a wire-unconstructible
 `WriteOrigin`. The move executor (`Room::execute_move`, owned by `shadowcat-codebase-scene-rendering`)
@@ -181,6 +181,7 @@ Per-feature traps: rewind validation, the pure-transition test harness, array po
 | references/hard-invariants-detail.md | Two long Hard invariants in full: Formula text validation and the combat order list | Touching formula fields, turn order or combat membership |
 | references/gotchas.md | The "Gotchas" section | Changing rewind, transition tests, settings resets, combat serde or hydration |
 | references/defeated-groups-effects-and-pause.md | `defeated`, initiative groups and group rolls, effect origin and expiry-notice client seams, the session pause in the tracker | Touching any of those |
+| references/round-steps-and-tracker-ui.md | Ten intents, GM-only round steps, rewind-by-round and the dropped counter, history envelope bytes, Start-resumes, Delete via end, tracker header/bottom bar/row menu | Touching round steps, history retention or the tracker UI |
 
 ## Pointers
 

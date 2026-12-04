@@ -80,8 +80,8 @@ Part of the shadowcat-codebase-realtime-sync skill; read it when changing egress
   a REJECTION replies (`ServerMsg::ChatError`, sender-only), while success is confirmed by the
   broadcast `Event` echo. They use a separate `chatPending` map whose timer resolves
   (success-assumed) rather than rejects on timeout — see `shadowcat-codebase-chat`.
-  **A THIRD family: the 8 `ClientMsg::Combat*` frames** (`CombatStart`/`CombatPause`/`CombatEnd`/
-  `CombatAdvance`/`CombatRewind`/`CombatSort`/`CombatRoll`/`CombatResource`), resolved through
+  **A THIRD family: the 10 `ClientMsg::Combat*` frames** (`CombatStart`/`CombatPause`/`CombatEnd`/
+  `CombatAdvance`/`CombatRewind`/`CombatAdvanceRound`/`CombatRewindRound`/`CombatSort`/`CombatRoll`/`CombatResource`), resolved through
   `WsClient`'s own `combatPending` map by `request_id` on BOTH paths — a dedicated
   `ServerMsg::CombatResult { request_id, seq }` answers an accepted intent (originator-only, never
   broadcast) and `ServerMsg::CombatError { request_id, reason }` answers a rejection; there is no

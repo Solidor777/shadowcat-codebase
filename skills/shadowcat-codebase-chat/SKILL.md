@@ -157,6 +157,7 @@ Covers the client Zod mirror (`chat-docs`), the chat/chat-composer/chat-card mod
 | references/key-files-and-seams.md | Key files and seams of the chat domain | editing server chat code, ingest, sanitizer, settings, commands |
 | references/client-display-layer.md | Client display layer | editing chat-docs, chat UI modules, SegmentList |
 | references/audiences-secrets-flavor-and-extensions.md | Audience commands and revision, secret spans, roll flavor, fragment links, `system` payload and card extensions, composer history, bubbles, present-note | touching any of those |
+| references/emote-relay-and-composer-controls.md | Emote relay limits, `EmoteOverTokenPreference`, composer layout choice and arrow group, roll-mode helpers | Touching emotes or the composer's controls |
 
 ## Pointers
 

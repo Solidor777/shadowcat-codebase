@@ -19,9 +19,9 @@ Continues "Key files & seams" from key-files-and-seams-01-types-snapshot-transit
   earlier belief. `whole_engine_replace`'s callers are `history::append_record`,
   `history::fast_forward` and `transition::rewind`; `history::restore` does NOT use it (it goes
   through `set_engine`).
-- `combat::handle_combat_intent` — dispatches one of the eight `ClientMsg::Combat*` variants
-  (`CombatStart`/`CombatPause`/`CombatEnd`/`CombatAdvance`/`CombatRewind`/`CombatSort`/
-  `CombatRoll`/`CombatResource`): checks a per-user flood budget against BOTH the shared limiter
+- `combat::handle_combat_intent` — dispatches one of the ten `ClientMsg::Combat*` variants
+  (`CombatStart`/`CombatPause`/`CombatEnd`/`CombatAdvance`/`CombatRewind`/`CombatAdvanceRound`/
+  `CombatRewindRound`/`CombatSort`/`CombatRoll`/`CombatResource`): checks a per-user flood budget against BOTH the shared limiter
   INSTANCE and the single shared BUDGET `SendMessage`/`EditMessage`/`DeleteMessage`/`RecalcRoll`
   check — `WsState::message_rate` (one `Arc<PingRateLimiter>` cloned into every handler, not a
   per-handler copy) spent against `ws::MESSAGE_RATE_PER_MIN`, which is declared exactly ONCE, beside
@@ -72,7 +72,7 @@ Continues "Key files & seams" from key-files-and-seams-01-types-snapshot-transit
   Ownership stays a hard requirement alongside the capability, never an alternative: a non-owner
   holding `cap::WRITE_FIELDS` may write that document through an ordinary `Intent` but may not
   drive the clock with it. Every other intent
-  (`CombatStart`/`CombatPause`/`CombatEnd`/`CombatRewind`/`CombatSort`) is GM-only and consults no
+  (`CombatStart`/`CombatPause`/`CombatEnd`/`CombatRewind`/`CombatAdvanceRound`/`CombatRewindRound`/`CombatSort`) is GM-only and consults no
   combatant at all; an empty `CombatRoll.rolls` list is rejected outright rather than vacuously
   authorizing through an empty loop.
 - `Room::commit_combat` — the ONE commit path for a combat intent: `commit_ops_locked(...,
@@ -113,7 +113,7 @@ Continues "Key files & seams" from key-files-and-seams-01-types-snapshot-transit
   (`WsClient.combat()`'s `combat_result`/`combat_error` correlation and the `"combat"` channel
   parsing). This skill owns only the resolved-resource SHAPE the channel carries
   (`ResourceRegistryEngine`/`Resource`/`ResourceBinding` in key-files-and-seams-01-types-snapshot-transitions.md) and the intent semantics
-  `CombatController`'s eight dispatch methods target — not the client wiring itself.
+  `CombatController`'s dispatch methods target — not the client wiring itself.
 - `@shadowcat/module-combat-tracker` (`src/modules/combat-tracker`) — the default combat tracker
   panel (order 2, launcher-closed): `CombatTrackerPanel` composed from `CombatHeader` (clock
   controls gated by `ctx.combat.canAct`, the two-click End confirm, "Roll all" — `model.ts`'s

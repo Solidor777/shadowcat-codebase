@@ -135,6 +135,8 @@ Per-module entries for config and Cli, the http router and serve, main, the db h
   user columns with no `SET NULL` degradation (`world_members.user_id`/`explored_fog.user_id`),
   only at import time.
 
+- **A configured admin password under 12 characters stops startup** (`auth::setup::bootstrap_admin` returns "the configured admin password must be at least 12 characters"), exactly as a bad configured username does. Rule and callers: `shadowcat-codebase-realtime-sync` references/admin-password-floor-and-field-errors.md.
+
 ## Pointers
 
 - **Generated API** — `/api/rust/shadowcat/config/`, `/api/rust/shadowcat/db/`,

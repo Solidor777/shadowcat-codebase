@@ -133,6 +133,12 @@ plain-routed, not contributions. i18n is a framework-neutral core with a thin Sv
 - UI packaging target: swappable entry package + per-element packages + thin shell
   [[ui-packaging-target]].
 
+## Reference files
+
+| File | Holds | Read it when |
+|---|---|---|
+| references/ui-kit-shared-controls.md | `SettingsSection`, `AppContext.tours`, `OverflowBar`, `createArrowGroup`, `ContextMenuItem.reason`/`createBubble`, `KeybindingOptions.when`, `StoredPreference`/`LayoutChoice`, Select test helpers | Adding a control, preference or keybinding in ui-kit |
+
 ## Pointers
 
 - **Generated API** — `/api/ts/modules/_shadowcat_shell.html`, `_shadowcat_ui-kit.html` (TypeDoc),

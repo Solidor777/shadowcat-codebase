@@ -27,12 +27,16 @@ it, never for personal user information (IP addresses, account details, credenti
 | references/hard-invariants-detail.md | The long Hard-invariant bullets: `filter_properties`, `gm_role`, `/base` egress, envelope-vs-content-band redaction, the whole-document READ transition. | Changing redaction, `gm_role`, `Document.base` egress, band classifiers, or replay/broadcast transitions. |
 | references/gotchas.md | The full Gotchas section. | Before finishing any change in this subsystem, or when something here behaves unexpectedly. |
 | references/engine-ingress-and-redaction-additions.md | Placement rules (`validate_containment`, combat groups, table folders and the folder-delete reparent), `RenderHint`/region/bar ingress validators, the second `filter_properties` consumer (the bars channel), embedded actor-copy identity pointers. | Adding an engine doc type with a parent rule, touching the folder-delete path, a value validator for scene/region/bar bodies, or a server-side evaluator that reads a document for a recipient. |
+| references/wall-visibility-owner-controls-and-replay.md | Wall role floor from `walls_visible` (`wall_default_role`, `align_wall_roles`, `force_floor`, `realign_stored_walls`, doors), the replayed-Create stored-document check, owner token control refusals | Touching walls, `walls_visible`, `OwnerTokenControls` or `filter_command`'s Create arm |
 
 ## Key files & seams
 
 Covers every file and seam of the document model and redaction layer: the `Document` envelope and `base` field, `data::engine`, `data::permission`, `data::search`, the `Repository` trait, `apply_intent` and its `WriteOrigin` capability-skips, snapshots, and the client `wire` mirror. Read references/key-files-and-seams.md before changing anything under `src/server/src/data` or the `src/client/core` wire types.
 
 ## Hard invariants
+
+- **Wall readability is stored, not filtered at egress.** `wall_default_role` is the single mapping from `SceneEngine::walls_visible` and a door field to a wall's role floor; `apply_intent` aligns it, startup and import realign it, and `filter_command`'s Create arm re-checks READ on the stored document. See references/wall-visibility-owner-controls-and-replay.md.
+- **A control the world switches off for owners is refused at the server** (`owner_control_refused` / `owner_control_in_body_refused`), value-aware, at both ingress doors. Same reference.
 
 - **`audio-state`'s Create/Delete and Update are guarded by DIFFERENT `WriteOrigin`s — the one
   per-operation split guard in the codebase, rather than a single uniform origin per doc_type.**

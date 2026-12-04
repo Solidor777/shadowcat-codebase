@@ -172,9 +172,7 @@ Three independently replaceable modules (UI-is-modules; swap any one without the
   (no placeholder); `SegmentList` renders readable secret content under a labelled
   `secret-segment` span.
 - **The composer roll-mode picker rewrites the draft's leading command.** `Composer.svelte`'s
-  `ROLL_MODES` (`/blindroll `, `/selfroll `) and `REPLACEABLE_ROLL_COMMANDS` (those plus `/br `,
-  `/sr `, `/roll `, `/r `) drive `applyRollMode`, which swaps the leading roll command and leaves
-  the server's `chat::parse_command` the only parser. Hidden coupling: every command in these two
+  `ROLL_MODE_COMMANDS` (`/blindroll `, `/selfroll `) and `REPLACEABLE_ROLL_COMMANDS` (`/roll `, `/r `) drive `withRollMode`, which swaps the leading plain roll command and leaves a command in `EXPLICIT_ROLL_AUDIENCE_COMMANDS` alone; the server's `chat::parse_command` stays the only parser. Hidden coupling: every command in these two
   lists must be an alias `parse_command` accepts; renaming a server alias silently breaks the
   picker.
 

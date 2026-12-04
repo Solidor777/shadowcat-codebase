@@ -36,6 +36,8 @@ The detail for this skill lives in references/. This section is the routing map;
 
 ## Hard invariants
 
+- **A fogged viewer's first camera fit waits for the viewed scene's own vision frame; a never-fogged viewer does not** (`fitWaitsForVision`, `visionSeen` reset in `reapplyViewedScene`). **A plain wall is drawn and picked only when `sceneShowsWalls`; a door (`isDoorWall`) always is.** `WALL_COLOR` has one source. See references/walls-fit-handshake-and-overlay-host.md.
+
 - **The canvas renders the OPTIMISTIC view** (`AppContext.documents` / `OptimisticClient`), NOT
   the authoritative `store` — the store is the rollback base; `appliedSeq` is identical so the
   derived watermark holds [[render-from-optimistic-view]].
@@ -124,6 +126,7 @@ Gotchas are in reference files. Read the matching one before editing the code it
 | references/invariants-client-views.md | shape view, template, RegionView invariants | see Hard invariants |
 | references/gotchas-tools-and-rulers.md | tool and ruler gotchas | see Gotchas |
 | references/gotchas-routing-and-geometry.md | router and geometry gotchas | see Gotchas |
+| references/walls-fit-handshake-and-overlay-host.md | Wall drawing/picking (`sceneShowsWalls`, `isDoorWall`, `WALL_COLOR`), the vision-gated first fit, `fallbackVisual`, the preserved drawing buffer, overlay host inset, grid preview and Detect | Touching first fit, wall layer/tool, the overlay host or grid setup |
 
 ## Pointers
 

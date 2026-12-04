@@ -1,0 +1,33 @@
+# Combat — round steps, history bounds and the tracker UI
+
+Read before editing `combat::transition`'s round steps, `combat::history`'s retention, or `@shadowcat/module-combat-tracker`.
+
+## Intents
+
+- `combat::handle_combat_intent` dispatches **ten** `ClientMsg::Combat*` variants: `CombatStart`, `CombatPause`, `CombatEnd`, `CombatAdvance`, `CombatRewind`, `CombatAdvanceRound`, `CombatRewindRound`, `CombatRoll`, `CombatResource`, `CombatSort`. `run_intent` and `ws::conn`'s routing match both name all ten; adding an eleventh means editing both (and the request-id match the session pause reads).
+- `CombatAdvanceRound` and `CombatRewindRound` are GM-only in `combat::authorize`, in the arm with `CombatStart`/`CombatPause`/`CombatEnd`/`CombatRewind`. They never take the `TurnControl::OwnerMayEnd` owner path: an owner may end their own turn, never skip or rewind a round. A refused command commits nothing and writes no history.
+- `transition::advance_round_with_trigger_plan` walks to the first turn of the next round and writes one history record per turn crossed, in ONE command. `CombatAdvanceRound` is one of the three intents (with `CombatStart` and `CombatAdvance`) that return crossed boundaries for `Room::commit_combat_and_fire`.
+
+## Rewind by round
+
+- `transition::rewind_round` restores the first turn of the current round, or of the previous round when the clock already sits on a first turn, through `rewind_to_cursor` (the body `rewind` shares).
+- A round's first turn is the first record of the unbroken run of same-round records that `auto_resolves` does not skip. `auto_resolves` is the ONE rule `settle_turn` walks forward by and `round_first_turn` reads records by, so a step back never stops on an entry a step forward skips. Keep both on it.
+- A run that starts at record 0 counts as complete only while `CombatHistoryEngine::dropped == 0`; otherwise `RewindUnreachable`, never a mid-round landing. `Unrewindable` on the first turn of round 1 or with no history. After history has dropped, "Previous round" is therefore refused even when the clock sits mid-round of the oldest retained round; that over-refusal is deliberate.
+
+## History retention
+
+- `bounded_push` applies two bounds (`MAX_TURN_HISTORY` count, `evict_to_fit` serialized bytes against `HISTORY_BYTE_BUDGET`, 90% of the system-size cap) and adds every evicted record to `CombatHistoryEngine::dropped` (`u32`, saturating).
+- `HISTORY_ENVELOPE_BYTES` is 55: `{"records":[` + `],"cursor":` + ten digits + `,"dropped":` + ten digits + `}`. It is an over-estimate on purpose. Adding a field to `CombatHistoryEngine` means recounting it, or an evicted result can still breach the cap.
+- The client builder `buildCombatHistoryDoc` mirrors `dropped` (default 0); a test fixture that omits it fails the shape check.
+
+## Start, Delete
+
+- `transition::start` also **resumes**: a combat that already has a turn gets only `active = true` (no re-snapshot, no recovery). The tracker's middle slot therefore offers Start for any combat that is not the scene's active one.
+- The tracker's Delete encounter runs `ctx.combat.end` (`combat_end`) for a combat with a turn, so combat-end effects expire before the delete, and `deleteCombat` outright for one with none.
+
+## Tracker UI (`@shadowcat/module-combat-tracker`)
+
+- `CombatHeader` (two rows) and `CombatBottomBar` (five slots; a player sees only end-my-turn in the Next turn slot). Tracker configuration calls `ctx.settingsNav.open("game-settings:panel", "combat")` then `ctx.panels.open(...)`.
+- `IconButton` is 44px on touch with the `longPressLabel` action. `npcRollTargets` treats a combatant with `owner === null` as an NPC.
+- `combatMenuItems` (`combatMenu.ts`) builds one entry list for right-click, long press and the `RowMenuButton`: GM gets Update, Clear initiative, Re-roll, Remove; an owner gets Update and Re-roll; others none (no menu button). Remove on the current turn is disabled WITH a `ContextMenuItem.reason`, because the server refuses it. A row drag and a long press share the row: the menu trigger's `canOpen` is false while a drag is active.
+- `CombatApi.clearInitiative(combatId, ids)` is one `buildUpdate` per combatant, one dispatch. Initiative may be typed into the row's box; steppers stay.

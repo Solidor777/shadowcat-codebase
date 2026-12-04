@@ -202,3 +202,4 @@ Covers every file and seam of the asset pipeline: data::asset and its process, a
 | File | Holds | Read it when |
 |---|---|---|
 | references/key-files-and-seams.md | The full Key files & seams section (every file, route, store and client seam) | Changing or consuming any part of the asset pipeline, store, routes or browser module |
+| references/folder-tree-variants.md | `FolderTree` tree and dropdown variants, bound-instance rule, pick mode | Touching the asset browser's folder navigation |
