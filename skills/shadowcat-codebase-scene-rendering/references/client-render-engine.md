@@ -79,7 +79,7 @@ Part of the shadowcat-codebase-scene-rendering skill; read it before changing sr
   token's SELECTION signifier, appended as a `highlight` entry (the preserved accent `0xffd400`
   at strength 0.4) whenever the view's `selectedTokens` accessor names it — the selection
   signifier IS this fx entry, never a drawn ring (a targeted token would brighten the same way,
-  but no targeting producer exists). `AnimatedSprite` playback is
+  but no targeting producer exists). `TokenView.flashHighlight(id, ms)` adds a token to a transient flashed set that `toSpec` reads beside the selection check, producing the same `highlight` entry; reconcile runs on add and when the timer ends, and the selection set is untouched. `RenderEngine.panToToken` calls it when `PanToOptions.flash` is set and the token is tracked. `AnimatedSprite` playback is
   entirely tick-driven: `autoUpdate = false` (never Pixi's own shared ticker), frame index advanced
   in `tickTokenAnimations` via `computeAnimatedFrame`. `node.sourceKey` short-circuits a re-push
   with an unchanged visual (a tweening token's transform-only updates never touch the visual/sprite

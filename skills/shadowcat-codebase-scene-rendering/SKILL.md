@@ -27,7 +27,7 @@ The detail for this skill lives in references/. This section is the routing map;
 - `scene::pathfinding`, `SceneEcs::pathfind`, the `movementModel` and `snapToGrid` axes: read references/grid-pathfinding.md.
 - Movement-type tags, the terrain exemption and regions on the continuous engine: read references/movement-types-and-continuous-regions.md.
 - `scene::navmesh` and the polyanya continuous router: read references/navmesh-router.md.
-- The client PixiJS layer (`src/client/render/src/`) and token visual rendering: read references/client-render-engine.md.
+- The client PixiJS layer (`src/client/render/src/`) token visual rendering and the locate flash (`PanToOptions.flash`): read references/client-render-engine.md.
 - Client `visionSweeps`/`lightSweeps`, fog blend, `Lighting` and the render performance budget: read references/client-fog-sweeps-lighting-perf.md.
 - `Stage`, `src/modules/scene-tools/`, `scene-docs`, explored-fog client seams, multi-scene viewing and client footprint consumption: read references/stage-and-scene-tools.md.
 - Facing vision (`source_los_poly`), the token rotation gate, cone lights, `RenderHint` and vision treatments, proximity walls, region occluders: read references/vision-facing-proximity-and-occluders.md.
