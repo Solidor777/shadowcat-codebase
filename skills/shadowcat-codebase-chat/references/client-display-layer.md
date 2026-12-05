@@ -22,8 +22,8 @@ Three independently replaceable modules (UI-is-modules; swap any one without the
   `IntersectionObserver`-driven `markRead()` on tab reveal. Reads both
   contributions DIRECTLY from the registry (not `<Surface>`) because it must pass reactive
   instance props: per-message `{message, showChannel}` to the card, and to the composer the
-  current `postTarget(view, channels)`'s `{channel, audience}` plus a registry-derived
-  `placeholderName`. Views:
+  current `postTarget(view, channels)`'s `{channel, audience}`, a registry-derived
+  `placeholderName`, and `panelHeight` (the chat section's measured height, which gates the compact shape). Views:
   All / per-registry-channel / **GM pseudo-channel** (display-only filters over
   `query("message")` — the server enforces `audience`, never `channel`; posting on the GM view
   sets `audience: gm_only`). The GM/All post target's channel is the registry's lowest-sorted id
