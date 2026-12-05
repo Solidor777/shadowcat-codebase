@@ -4,7 +4,7 @@ Continues "Key files & seams" from key-files-and-seams-01-scene-docs-and-actor.m
 
 - The `actors` module (`ActorsPanel`, `VisualKindEditor`, `FaceSwapPalette`,
   `TokenEmissionControl`, `TokenVisualControl`, `TokenMovementControl`)
-  — `ActorsPanel`: create/list/pick actors; hide-name control; faction assignment; shape editing —
+  — `ActorsPanel`: create/list/pick actors (`ActorsPanel.visibleActors` lists the viewer's own actors first, then by display name, then id, for the full list and search hits alike; `ActorRow` takes a required `owned` prop, passed from `ownsActor`, and badges owned rows); hide-name control; faction assignment; shape editing —
   the create `<form>` is gated by `ctx.canCreate(ACTOR_DOC_TYPE)` (hiding exactly what the
   server's `core:create` gate would refuse; carried-light/hide-name/ownership stay `role === "gm"`-gated, since those are
   Update-path GM affordances, not the Create gate — see `shadowcat-codebase-client-shell`'s

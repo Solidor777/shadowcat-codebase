@@ -35,7 +35,7 @@ through `setField`/`setFields`, never a hand-derived path shape.
   OCC old value and is gated on `canEdit` of `/permissions`). `SheetHost` has no extension point for
   it, so the sheet mounts it directly. The "Present to players" button shares a private note first
   with an ordinary visibility Update, then calls `ctx.notes.present`; the server never presents an
-  unshared note, and a refusal surfaces as a notice.
+  unshared note, and a refusal surfaces as a notice. A success notice counts the members other than the viewer whose `ctx.presence` entry is true (the server presents to every connected client, so this is the real recipient count; a co-GM online is counted) and uses `ctx.plural("sheetNote.presented", n, { n })`, so 0 reads "0 players".
 - **Note pages and TOC:** `NoteEngine.kind` (`NotePageKind` text, image, pdf, video; the media kinds
   carry an `asset_id`) is read with `parseNotePageKind`, which fails closed to text; the media block
   renders through `ctx.assets.url` with a placeholder for a deleted or failing asset, and "Change

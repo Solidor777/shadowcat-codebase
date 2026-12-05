@@ -116,6 +116,7 @@ Part of shadowcat-codebase-client-shell: the ui_state persistence pipeline, them
   `@shadowcat/module-scene-browser` (GM-only panel, `order: 6`) is the authoring surface: list +
   background thumbnails, create, "Configure" (deep-links the EXISTING `game-settings` panel's
   per-scene section via `ctx.sceneSelection.select(id)` +
+   `ctx.settingsNav.open("game-settings:panel", "scene")` +
   `ctx.panels.open("game-settings:panel")` — the exact `"<module>:panel"` contribution-id
   convention every `PANEL_CONTRACT` registration uses; a bare module id silently no-ops the open
   call), "View" (`ctx.setGmViewedScene`), "Activate" (writes

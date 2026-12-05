@@ -27,7 +27,7 @@ Read before touching the render engine's first-fit logic, wall drawing or pickin
 ## Reveal wait and fit-to-visible
 
 - On each scene load the engine hides the content while the background and first-frame token pictures load, then shows it and reports through `RenderEngine.onReveal` with a `RevealOutcome`: `"loaded"`, `"failed"` (failed parts draw their fallback) or `"timeout"` after `STAGE_REVEAL_TIMEOUT_MS`. `onHold` reports the start of a hold. `Stage` registers both before `start`, because `start` can hold or reveal synchronously, and notifies the user on a non-`"loaded"` outcome.
-- `SceneToolHost.fitToVisible` (`RenderEngine.fitToVisible`) snaps the camera to `fitRect`'s rectangle (the rule in the section above), scale clamped to `FIT_MIN_SCALE`..`FIT_MAX_SCALE`; `fitOnFirstFrame` calls it once per scene.
+- `SceneToolHost.fitToVisible` (`RenderEngine.fitToVisible`) snaps the camera to `fitRect`'s rectangle (the rule in the section above), scale clamped to `FIT_MIN_SCALE`..`FIT_MAX_SCALE`; `fitOnFirstFrame` calls it once per viewed scene and per change of its background picture.
 
 ## Scene-tool bridge and the inspector (scene-tools)
 
@@ -42,6 +42,7 @@ Read before touching the render engine's first-fit logic, wall drawing or pickin
 
 ## Grid setup (scene-tools)
 
+- Keep also rewrites the scene's bounds to the picture as drawn (`drawnPictureBounds`); see references/regions-portals-placements-and-bounds.md.
 - `SceneToolHost.previewGrid` draws a `GridPreview` (`size`, `offsetX`, `offsetY`, `scale`) before it is kept; cancel clears it.
 - `"grid"` is in `GM_ONLY_TOOLS`; `toolAllowed` is the one role check.
 - The Detect button runs `detectGridPeriod` over the picture. `gridDetect` is `"idle" | "busy" | "none"`; `#detectRun` counts runs and mode exits so a stale result is dropped.

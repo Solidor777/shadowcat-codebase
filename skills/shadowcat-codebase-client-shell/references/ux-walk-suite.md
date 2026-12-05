@@ -20,7 +20,7 @@ A walk proves a user can reach a control, so it uses coordinate input only (mous
 
 ## Gotchas
 
-- Every Playwright locator call in a walk spec, a probe or `e2e-support/ux-walk` (waitFor, expect on a locator, count, boundingBox, ...) takes an explicit timeout. One without it waits for the whole test timeout (900 s) and hangs the walk step; the runner then queues every later invocation behind it.
+- Every Playwright locator call in a walk spec, a probe or `e2e-support/ux-walk` that waits (`waitFor`, `boundingBox`, text reads, ...) takes an explicit timeout. One without it waits for the whole test timeout (900 s) and hangs the walk step, and the dispatcher's harness holds every later walk invocation behind that run; an `expect` on a locator is bounded by the config's 15 s expect timeout, and `count` does not wait.
 - `watchPixels` reads the stage canvas's drawing buffer (toDataURL), never a page screenshot: Playwright WebKit on Windows stops capturing a WebGL canvas after it is resized, while the buffer stays correct. It is a weak signal (a hover preview also repaints).
 - Scroll-aim budget: `MAX_AIM_WHEELS` is 10 wheel steps of up to 400 px. A control further down raises `UnreachableControlError` (offscreen) and the step is recorded blocked; that is a usability finding, never a reason to widen the budget.
 - `viewCentreCell` reads the stage host's `data-camera-center`; flows anchor authored cells there, because the camera fits the whole map and the map origin can lie outside the view.
