@@ -29,4 +29,4 @@ Part of shadowcat-codebase-client-shell. Read it before adding a button, a hover
 
 - A bare button, text field and select get `min-height: var(--input-height-coarse)` (44px) under `@media (pointer: coarse)` at (0,0,1), so a component's own min-height wins.
 - **A scoped min-height under 44px sits in `@media (pointer: fine)`, or the component adds its own coarse override** (`ToolRail`'s controls follow this). `ToolRail`'s tool buttons are icon-only (`.tool.icon-only`: one `Icon`, the name in `aria-label` and `title`, the rail's `--font-size-icon`), at the `--input-height-coarse` floor on both axes.
-- **The status bar row grows on a coarse pointer:** `Layout`'s grid rows use `max(var(--statusbar-height), var(--input-height-coarse))` in both the expanded and the compact grid. The tour offer and hint offset themselves by the same expression.
+- **The status bar row grows on a coarse pointer:** `Layout`'s grid rows use `max(var(--statusbar-height), var(--input-height-coarse))` in both the expanded and the compact grid.
