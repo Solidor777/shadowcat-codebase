@@ -73,6 +73,7 @@ source of truth. The ones agents break most:
   - Drive the stage canvas as an element through the shared e2e gesture module, never at computed page coordinates.
   - A unit test that never touches the DOM declares the node environment; every vitest.setup.ts guards DOM globals.
   - Client code runs on a plain-HTTP LAN origin: no secure-context-only browser member outside its seam (pnpm lint:secure-context).
+  - Every scroll area fades the edge with more content through the shared scroll-fade action (pnpm lint:scroll-fade).
   - End-to-end specs latch transient state with the shared latch helpers; they never poll a value that returns to rest by itself.
   - The lan-plain-http Playwright project is the runtime proof of the LAN invariant.
   - A jsdom package whose tests reach local storage lists the shared jsdom local-storage setup file first in its setupFiles.

@@ -54,10 +54,10 @@ Part of the shadowcat-codebase-assets skill; read it when changing or consuming 
   tags, kind: Option<AssetKind>, query: Option<String>, ids: Option<Vec<Uuid>> }` (`query` is a
   full-text query over the display name AND every explicit/derived tag, not a name substring; see
   `assets_fts` below; `AssetKind::Audio` is the audio counterpart of the image kinds),
-  `AssetSort { Name, Created, Size }`, `AssetCursor`, `sort_key_of`.
+  `AssetSort { Modified, Name, Size }` (default `Modified`), `AssetSortDirection { Asc, Desc }` (`sql_word` for ORDER BY, `sql_after` for the keyset comparison; default `Asc`, the `dir` query parameter), `AssetCursor`, `sort_key_of`.
 - `data::sqlite::assets` (sibling `impl SqliteRepository`) — `insert_asset`, `get_asset`,
   `list_assets_by_world`, `query_assets` (QueryBuilder; recursive CTE for folder subtrees;
-  keyset `(sort_key, id) >`), `replace_asset_bytes(…, meta)`, `set_asset_tags(id, explicit,
+  keyset `(sort_key, id)` compared with the direction's `sql_after`), `replace_asset_bytes(…, meta)`, `set_asset_modified_at(id, at)` (the only write path of `modified_at` after insert, used by `http::assets::replace`), `set_asset_tags(id, explicit,
   derived)`, `update_asset_placement`, `bulk_update_assets`, `refresh_derived_tags`
   (+ `refresh_derived_tags_tx`), `refresh_derived_tags_for_folder_subtree`,
   `folder_ancestor_names` (+ `folder_ancestor_names_of`), `assets_in_folder_subtree`
@@ -115,11 +115,11 @@ Part of the shadowcat-codebase-assets skill; read it when changing or consuming 
   `CreateUploadRequest`/`CreateUploadResponse`, `AssetFolderEngine`.
 - **`@shadowcat/module-asset-browser`** (`AssetBrowser` + focused sub-components) — the GM
   browser panel: reactive `FolderTree` (create/rename/delete-dialog/drag + accessible Move-to,
-  dispatching `Operation::Move` via `buildMoveOp`), `FilterBar` mapped 1:1 onto `queryAssets`
+  dispatching `Operation::Move` via `buildMoveOp`), `FilterBar` mapped 1:1 onto `queryAssets` (`FilterState.sort` is `modified | name | size` and `sortDir` is `asc | desc`, sent as `AssetQuery.dir`; choosing a sort key resets the direction to `DEFAULT_SORT_DIRECTION`: modified and size descending, name ascending; `changesListing` and `countActiveFilters` compare both; the browser pins its controls and folder rows (`.pinned`, testid `asset-browser-pinned`) above a scrolling `.body` that carries `scrollFade` and fills its panel slot (`AssetBrowserPanel` sets `min-height: 0`), so the slot never scrolls; `PreviewPane` takes `pictureMaxHeight`, a third of the browser's height)
   (`FilterState.query`/`queryIsRegex` drive `AssetQuery.q` when
   not in regex mode, `nameRegex` when in it; testid `filter-query`),
   the `computeGridWindow`-virtualized multi-select `AssetGrid` (its tile track minimum is 96px,
-  sized so a tile's centre stays clear of the 44px favourite star's touch target; the minimum
+  sized so a tile's centre stays clear of the 44px favourite star's touch target, which sits at the tile's top-left corner, with the audio glyph's top padding clearing it; the minimum
   follows the star, so a narrower track puts the star over the tile centre; in the narrow stacked layout `.layout` keeps `grid-template-rows: 1fr auto` (listing fills the panel) and only `.layout.has-preview` (`class:has-preview={previewAsset}`) switches to `height: auto; grid-template-rows: auto auto`, because in a panel-high grid the preview's auto row collapses to zero (a scroll container's automatic minimum size is zero) and the pane would render below the panel; its `.grid-viewport`, like `AssetList`'s `.list-viewport`, carries `contain: size` and a two-row floor, because the stacked container layouts size the listing row from content and a viewport that contributed its whole list would never scroll and would mount every row; `AssetGrid` re-reads its geometry when `items.length` or `columns` change, since the window counts rows against the stored scroll height), `PreviewPane` (optional `onClose`, close button and Escape, which closes it when the keystroke target is inside the browser or is an element holding the browser, because WebKit does not focus a tapped button and focus then stays on the panel container, with the document body and root elements excluded; it scrolls itself into view with `block: "start"` when it opens, since in a narrow panel it stacks under the listing; tags/rename/
   replace/download-original/reconvert/delete), `BulkBar`, and the sequential `UploadQueue`
   (model in `uploadQueueModel.svelte.ts` — a case-insensitive filesystem cannot hold

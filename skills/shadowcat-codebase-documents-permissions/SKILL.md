@@ -127,8 +127,8 @@ Covers every file and seam of the document model and redaction layer: the `Docum
   doc_type predicate to drift). BOTH authoritative loops (`apply_intent`, `apply_command`) call
   it; never re-inline a Delete's statements into one loop. World deletion (`delete_world`) relies
   on FK cascades instead — the FTS AFTER DELETE triggers fire under cascade (test-pinned) — plus
-  explicit purges for the FK-less `explored_fog` and the five per-world `settings` blobs
-  (`world_settings_keys` is the single source for that key list). User deletion (`delete_user`)
+  explicit purges for the FK-less `explored_fog`, the five per-world `settings` blobs
+  (`world_settings_keys` is the single source for that key list) and the `worlds.<id>` entry of every account's `users.ui_state` (a SQLite JSON key removal in the same transaction, the same result as `merge_ui_state` with a null `worlds.<id>` patch; an account with no entry for the world is not rewritten). User deletion (`delete_user`)
   also nulls each owned document's JSON-body `owner` in lockstep with the SET-NULL'd `owner_id`
   column — the column is a denormalized copy, and the two representations must not fork.
 - **`Asset.created_by` is `Option<Uuid>`** (`ON DELETE SET NULL`, wire `string | null`): NULL

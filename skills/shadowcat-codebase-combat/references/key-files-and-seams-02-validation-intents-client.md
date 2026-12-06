@@ -124,7 +124,7 @@ Continues "Key files & seams" from key-files-and-seams-01-types-snapshot-transit
   `ctx.plural("combatTracker.addSelected", selectableTokenIds.length, { n: selectableTokenIds.length })`
   — see `shadowcat-codebase-client-shell`'s `I18n.plural` entry (shadowcat-codebase-client-shell's references/appcontext-i18n-and-session-seams.md) for the category-selection
   contract — never `ctx.t`).
-  `TurnBadge` lights the launcher item on the viewer's own turn only. `@shadowcat/module-
+  `TurnBadge` lights the launcher item on the viewer's own turn only; `TurnBadge.bind(isMine, notify, onEnd?)` calls `onEnd` when the own-turn count goes from 1 to 0 (turn end, another combatant's turn start, or `clear()`), and `CombatTrackerPanel` holds the own-turn notice's `NoticeHandle` and dismisses it there (and before posting a new one), so the notice never outlives the turn. `@shadowcat/module-
   game-settings` gained three editors reading/writing the shapes this skill owns:
   `CombatSettings` (world-tier `CombatDefaults` chain editor, one control per leaf plus an
   effective-rules summary table over `EFFECTIVE_PATHS` — all ten `SettingPath` leaves including

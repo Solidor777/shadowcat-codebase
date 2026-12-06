@@ -182,8 +182,8 @@ Case table for the "NEVER FORK A DECISION ACROSS TWO PATHS" invariant in SKILL.m
   the e2e profile environment variable that `playwright.config.ts` reads.
 - **End-to-end spec conventions that fail silently when ignored.** Every test server except the
   `onboarding` project's runs with `SHADOWCAT_ONBOARDING_ENABLED=false` (`SERVER_ENV` in
-  `playwright.config.ts`): the first-use tour offer is a fixed card at the stage's top-left (below
-  the top bar and the floor-button row, right of the tool rail) and intercepts the pointer over tiles and pickers; the first-use path is covered only by
+  `playwright.config.ts`): the first-use tour offer is a fixed card inside the stage canvas's bottom-right corner (on a phone, the top-left below
+  the top bar and the floor-button row) and intercepts the pointer over tiles and pickers; the first-use path is covered only by
   `onboarding.spec.ts`, and the tours stay reachable through the settings panel's replay buttons.
   `clickScene` and the other stage gestures take canvas-local pixels, never page coordinates.
   Docked panels narrow the canvas, so every click is a point local to the canvas element, inside

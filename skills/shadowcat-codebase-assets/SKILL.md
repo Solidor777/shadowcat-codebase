@@ -174,6 +174,7 @@ Covers every file and seam of the asset pipeline: data::asset and its process, a
   URL — they invalidate LISTINGS (`onListingInvalidated`); `Replaced` changes bytes (rev bump);
   `Deleted` resolves to the placeholder. The upload's own `created` frame precedes any later
   frame a test waits for on a socket opened before the upload.
+- **`Asset.modified_at` is the one asset date** (the baseline schema has no upload-time column). It is set by `upload`, by the chunked upload's completion and by `http::assets::replace` (through `set_asset_modified_at`, after `commit_replacement`); rename, tag, move, favourite and `reconvert` never change it (`commit_replacement` is shared with reconvert, so the stamp lives in `replace`). `ExportedAssetRow.modified_at` reads an older bundle's `created_at` through a serde alias. The default sort is `AssetSort::Modified`, and `dir` (`AssetSortDirection`) flips the keyset comparison as well as the ORDER BY.
 - The schema is the single pre-ship baseline `0001_init.sql`, edited in place; there is no
   backfill.
 - `AssetMeta::unprocessed` is the pass-through shape (`process::pass_through` builds on it);
