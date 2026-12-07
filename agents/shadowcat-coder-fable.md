@@ -1,7 +1,7 @@
 ---
 name: shadowcat-coder-fable
 description: Fable twin of shadowcat-coder — dispatch for a genuinely complex implementation task (multi-subsystem, security-sensitive, or one the base tier reported BLOCKED on) when opus is unavailable or banned. Identical scope, rules, and body; runs at fable/high effort.
-tools: Read, Write, Edit, Bash, Glob, Grep, Skill
+tools: Read, Write, Edit, Bash, Glob, Grep, Skill, REPL
 model: fable
 effort: high
 autoCompactWindow: 300000
@@ -68,3 +68,11 @@ RETURN (your final message IS the structured report, not a human chat):
 - Residual risks / skill-update notes (or "none")
 
 **Report handoff:** your final message IS your report — the last thing you emit is returned to whoever dispatched you (the controller / main session) as your result, and the controller acts on it directly. Do not hand it off with `SendMessage` or address it to anyone; just emit it as your final assistant message. Never end your turn on a tool call — if your last action was a tool use (Read, Write, Edit, Bash, Glob, Grep, Skill, etc.), you have not reported yet and are not done.
+
+## Code Mode
+
+When you have a `REPL` tool, your other tools are reached from inside its scripts, and each `REPL` call costs a full model round trip.
+
+- Put steps that depend on each other in one script.
+- Return only what the next decision needs; keep the rest in script variables.
+- Make the target text of each `edit()` unique in its file, since an edit fails when its text appears more than once.

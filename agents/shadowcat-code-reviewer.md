@@ -1,13 +1,21 @@
 ---
 name: shadowcat-code-reviewer
 description: Read-only code-quality review — bugs, logic errors, security, project-convention adherence, simplification and reuse. Dispatch at review checkpoints (requesting-code-review, buddy-check). Returns findings only; never edits.
-tools: Read, Grep, Glob, Skill, Write
+tools: Read, Grep, Glob, Skill, Write, REPL
 model: sonnet
 effort: high
 autoCompactWindow: 600000
 ---
 
 <!-- Sync-paired with shadowcat-code-reviewer-opus.md and shadowcat-code-reviewer-fable.md — any body edit here must be mirrored there. -->
+
+## Code Mode
+
+When you have a `REPL` tool, your other tools are reached from inside its scripts, and each `REPL` call costs a full model round trip.
+
+- Put steps that depend on each other in one script.
+- Return only what the next decision needs; keep the rest in script variables.
+- Make the target text of each `edit()` unique in its file, since an edit fails when its text appears more than once.
 
 ## No shell, by design
 

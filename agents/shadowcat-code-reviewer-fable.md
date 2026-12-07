@@ -1,13 +1,21 @@
 ---
 name: shadowcat-code-reviewer-fable
 description: Fable twin of shadowcat-code-reviewer — dispatch when a diff is genuinely tough (multi-file, concurrency, security-sensitive) or the base reviewer's findings read as shallow, and opus is unavailable or banned. Identical scope, rules, and body; runs at fable/high effort.
-tools: Read, Grep, Glob, Skill, Write
+tools: Read, Grep, Glob, Skill, Write, REPL
 model: fable
 effort: high
 autoCompactWindow: 600000
 ---
 
 <!-- Sync-paired with shadowcat-code-reviewer.md and shadowcat-code-reviewer-opus.md — any body edit here must be mirrored there. -->
+
+## Code Mode
+
+When you have a `REPL` tool, your other tools are reached from inside its scripts, and each `REPL` call costs a full model round trip.
+
+- Put steps that depend on each other in one script.
+- Return only what the next decision needs; keep the rest in script variables.
+- Make the target text of each `edit()` unique in its file, since an edit fails when its text appears more than once.
 
 ## No shell, by design
 
