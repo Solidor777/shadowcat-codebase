@@ -79,7 +79,7 @@ Part of the shadowcat-codebase-scene-rendering skill; read it before changing vi
   `setFrameCap`/`setRenderScale`/`render` for it (`MockBackend` records structurally;
   `PixiBackend.setRenderScale` re-applies the last CSS-pixel viewport after changing
   `resolution`, since `renderer.resize` takes CSS dimensions), and `createPixiBackend` removes
-  the renderer's own auto-render ticker listener so `RenderEngine` owns the render call.
+  the renderer's own auto-render ticker listener so `RenderEngine` owns the render call. It also loads the environment extensions (`loadEnvironmentExtensions(false)`) and then removes Pixi's `AccessibilitySystem` from the extension registry BEFORE `app.init`: `init` registers the system from the browser environment import, and an unremoved one inserts a hidden English-only "enable accessibility" button on touch devices and a Tab-key activation. The canvas exposes no accessible tree; the app's own DOM controls are what screen readers use.
   **Idle-skip:** the constructor wraps `opts.backend` in `wrapDirtyTracking` (the ONE dirty-flag
   seam — every reconciler/view/compositor/lighting object is built against the wrapped backend)
   and the ticker renders only when the flag is set, when `TokenView.hasAnimatedVisual` is true

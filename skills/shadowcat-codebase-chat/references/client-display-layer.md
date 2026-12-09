@@ -43,6 +43,7 @@ Three independently replaceable modules (UI-is-modules; swap any one without the
   `.messages` container's scroll-fraction onto an index range (+`VIRTUALIZE_OVERSCAN` each side)
   rather than dividing by an assumed fixed row height, since message rows vary in height; it
   falls back to the full range when `clientHeight` is unmeasured or content doesn't overflow.
+  The `.messages` container is `role="log"` with an `aria-label` (`chat.messageLog`) and no tab index attribute: a project check forbids one on a non-interactive element.
   Scroll: stick-to-bottom + "new messages" pill; the pill effect tracks the previous count in a
   non-reactive closure + `untrack`ed `atBottom` (scrolling alone must not re-trigger), and all
   scroll measurement bails while the tab is `display:none`-hidden (an IntersectionObserver

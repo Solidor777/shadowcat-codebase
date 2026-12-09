@@ -61,7 +61,7 @@ Part of the shadowcat-codebase-panels skill. Read it before changing or reviewin
 - `PanelsController` ($state layout owner):
   bridges engine gestures + imperative `PanelsApi` onto `applyOp`, persists via
   `getPanelLayout`/`setPanelLayout` (per-world `ui_state.worlds[w].panelLayout`), filters regs
-  via `regsForRole` (gmOnly = client-advisory only, NOT security), `syncRegistrations` places
+  via `regsForRole` (gmOnly = client-advisory only, NOT security; it filters nothing else) and resolves each registration's `DefaultPlacement` through `placementForRole` into a `ResolvedDefaultPlacement` (a role-list `startClosed` becomes a boolean; see references/header-actions-overlay-order-and-start-closed.md), `syncRegistrations` places
   late-registering panels from the retained persisted `source` (never resets a saved layout),
   `onOp` hook drives `PanelHost`'s a11y live-region, `onReset` fires the layout-reset toast key.
   `#rehydratePoppedOut()` (construction-time): every persisted LIVE (non-dormant) pop-out
@@ -102,7 +102,7 @@ Part of the shadowcat-codebase-panels skill. Read it before changing or reviewin
   stable shell-owned handle; `#impl` is `$state` so pre-bind readers (chips) unfreeze when the
   host binds; pre-bind calls warn once. Implements `PanelsApi` + `PanelsChipsView`
   (`minimized`/`metaMap`/`restore`) — `DockChipsContribution` (statusbar `panel-dock` region)
-  reads the same bridge reactively, no second controller. `PanelsApi.isOpen(id)` is the live
+  reads the same bridge reactively, no second controller. `DockChips` draws the minimized chips on one row; chips that do not fit sit behind a "+N" button (`panels.hiddenMore`) that opens an `OverflowMenu`. It is built on the shared ui-kit `createOverflowController` (see `shadowcat-codebase-client-shell`, references/ui-kit-shared-controls.md), which measures a hidden row of every chip, and it needs the status bar's `.dock` cell to be `flex: 1 1 0; min-width: 0` so the row gets the width the bar leaves it. The chips and the "+N" button are one roving Tab stop (arrow keys move along the toolbar). `PanelsApi.isOpen(id)` is the live
   open-state read (`PanelsController.isOpen` via `locate`; the bridge answers `false` pre-bind)
   that `LauncherMenu`'s `aria-checked` and the e2e `openPanel` helper depend on. `isOpen` is true for a
   docked background tab, which is not on screen. `PanelsController.toggle` shows a panel that is
