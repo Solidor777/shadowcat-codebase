@@ -27,7 +27,7 @@ Read before editing `combat::transition`'s round steps, `combat::history`'s rete
 
 ## Tracker UI (`@shadowcat/module-combat-tracker`)
 
-- `CombatHeader` (two rows) and `CombatBottomBar` (five slots; a player sees only end-my-turn in the Next turn slot). Tracker configuration calls `ctx.settingsNav.open("game-settings:panel", "combat")` then `ctx.panels.open(...)`.
+- `CombatHeader` (two rows; a panel without room for two list rows moves the secondary actions into a "More actions" menu, and one without room even for that scrolls as a single column, see the client-shell skill's ui-module-packages reference) and `CombatBottomBar` (five slots; a player sees only end-my-turn in the Next turn slot). Tracker configuration calls `ctx.settingsNav.open("game-settings:panel", "combat")` then `ctx.panels.open(...)`.
 - `IconButton` is 44px on touch with the `longPressLabel` action. `npcRollTargets` treats a combatant with `owner === null` as an NPC.
 - `combatMenuItems` (`combatMenu.ts`) builds one entry list for right-click, long press and the `RowMenuButton`: GM gets Update, Clear initiative, Re-roll, Remove; an owner gets Update and Re-roll; others none (no menu button). Remove on the current turn is disabled WITH a `ContextMenuItem.reason`, because the server refuses it. A row drag and a long press share the row: the menu trigger's `canOpen` is false while a drag is active.
 - `CombatApi.clearInitiative(combatId, ids)` is one `buildUpdate` per combatant, one dispatch. Initiative may be typed into the row's box; steppers stay.
