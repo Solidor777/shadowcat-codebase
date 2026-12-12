@@ -44,8 +44,9 @@ channel's own posture.
   `Occlusion { Walls, None }`, `AudioOverlay { spatial: Option<bool>, occlusion:
   Option<Occlusion>, through_wall_gain: Option<f64> }` (`WorldSettingsEngine.audio`; every leaf
   optional, defaults `true`/`Walls`/`0.25`).
-- `ws::protocol` — `AudioOp` (tagged `Play|Pause|Resume|Stop|StopAll|Seek|Next|Prev|SetGain`),
-  `ClientMsg::AudioTransport { op }` (GM-only, fire-and-forget, no `request_id`),
+- `ws::protocol` — `AudioOp` (tagged `Play|Pause|Resume|Stop|StopAll|Seek|Next|Prev|TrackEnded|SetGain`),
+  `ClientMsg::AudioTransport { op }` (fire-and-forget, no `request_id`; GM-only except `TrackEnded`,
+  which any member may send),
   `ClientMsg::AudioListenAs { token: Option<Uuid> }`, `ServerMsg::AudioError { reason }`
   (connection-local refusal toast, never broadcast).
 - `audio::state::apply` — the PURE `AudioOp` reducer (no I/O), mirroring `combat::transition`'s
@@ -91,7 +92,8 @@ channel's own posture.
 - `@shadowcat/audio` (framework-neutral, Web-Audio-injected via `context.ts`'s `*Like`
   interfaces — no jsdom): `AudioEngine` (the per-world mixer graph: `master ← duck ← {music,
   ambience, sfx, ui}`), `TrackPlayer` (server-synced `<audio>`-element playback, drift-corrects
-  via `playbackRate` nudge before a hard `currentTime` seek), `EmitterPlayer` (one per carried
+  via `playbackRate` nudge before a hard `currentTime` seek), `TrackEndReporter` (shared by
+  `TrackPlayer` and `FallbackTrackPlayer`; see the track-end gotcha), `EmitterPlayer` (one per carried
   emitter, gain→pan→`sfx`, buffer decode shared with `OneShotPlayer.getBuffer`'s LRU cache),
   `OneShotPlayer` (decode+cache, `ONE_SHOT_CACHE_BUDGET_BYTES` = 32 MiB LRU), `DuckControllerImpl`
   (`approach`'s exponential smoothing, `DEFAULT_DUCKABLE = [music, ambience]`).
@@ -195,7 +197,15 @@ channel's own posture.
 - Web Audio requires a user gesture before the browser will resume an audio context;
   `AudioEngine.unlock()`
   is the one call site that constructs the context, and anything that arrives before it
-  (`applyState`/`applyAudibility`) is queued (`#pendingState`/`#pendingAudibility`), not dropped.
+  (`applyState`/`applyAudibility`) is queued (`#latestState`/`#pendingAudibility`), not dropped.
+- **Track end is client-observed, server-decided.** `audio::transport::handle_transport_locked`
+  silently drops a `TrackEnded` that arrives before the asset's `duration_ms` has elapsed (or when
+  the duration is unknown), and an element can end early by the server's clock, so one report is not
+  enough: `TrackEndReporter` repeats it from `sync` while the entry stays in `playing`, five repeats
+  at most, because every report spends the sender's `AUDIO_RATE_PER_MIN`. Until then `holds` keeps
+  `sync` from seeking or starting the ended element (a start replays the opening and ends again); a
+  seek back or an end far before the element's `duration` releases it. Do not time the repeat
+  from the element's `duration`: WebKit on Linux estimates it seconds short.
 
 ## Pointers
 
