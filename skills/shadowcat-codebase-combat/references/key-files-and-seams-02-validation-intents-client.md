@@ -115,10 +115,12 @@ Continues "Key files & seams" from key-files-and-seams-01-types-snapshot-transit
   (`ResourceRegistryEngine`/`Resource`/`ResourceBinding` in key-files-and-seams-01-types-snapshot-transitions.md) and the intent semantics
   `CombatController`'s dispatch methods target — not the client wiring itself.
 - `@shadowcat/module-combat-tracker` (`src/modules/combat-tracker`) — the default combat tracker
-  panel (order 2, launcher-closed): `CombatTrackerPanel` composed from `CombatHeader` (clock
-  controls gated by `ctx.combat.canAct`, the two-click End confirm, "Roll all" — `model.ts`'s
-  `rollTargets` excludes `Event` combatants and, for a non-GM, everything but the caller's own
-  rows), `CombatantRow` (name/conditions/initiative/per-resource cells, GM-only hide/remove/drag),
+  panel (order 2, launcher-closed): `CombatTrackerPanel` composed from `CombatHeader`
+  (encounter switcher, round and turn labels, Notation, "Roll all" — `model.ts`'s `rollTargets`
+  skips `Event` combatants and already-rolled rows and, for a non-GM, everything but the caller's
+  own rows — and the GM's secondary actions, where Reset initiative and Delete encounter ask through
+  `confirmDialog`), `CombatBottomBar` (the clock controls gated by `ctx.combat.canAct`: round and
+  turn steps, Start, and End combat, which asks through `confirmDialog`), `CombatantRow` (name/conditions/initiative/per-resource cells, GM-only hide/remove/drag),
   and `AddCombatants` (adds the current token selection, authors one-off `Event` combatants;
   its "Add selected" button label is a `PluralEntry` (`combatTracker.addSelected`) rendered via
   `ctx.plural("combatTracker.addSelected", selectableTokenIds.length, { n: selectableTokenIds.length })`
@@ -127,7 +129,7 @@ Continues "Key files & seams" from key-files-and-seams-01-types-snapshot-transit
   `TurnBadge` lights the launcher item on the viewer's own turn only; `TurnBadge.bind(isMine, notify, onEnd?)` calls `onEnd` when the own-turn count goes from 1 to 0 (turn end, another combatant's turn start, or `clear()`), and `CombatTrackerPanel` holds the own-turn notice's `NoticeHandle` and dismisses it there (and before posting a new one), so the notice never outlives the turn. `@shadowcat/module-
   game-settings` gained three editors reading/writing the shapes this skill owns:
   `CombatSettings` (world-tier `CombatDefaults` chain editor, one control per leaf plus an
-  effective-rules summary table over `EFFECTIVE_PATHS` — all ten `SettingPath` leaves including
+  effective-rules summary table over `EFFECTIVE_PATHS` — all eleven combat `SettingPath` leaves including
   the three `effectLifecycle` ones), `CombatSceneOverrides` (the same controls scoped to the
   selected scene, Inherit falling through to world), and `ResourceRegistryEditor` (add/remove
   `Resource` entries, per-kind formula fields via `parseFormula`). Every combat-leaf write

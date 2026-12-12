@@ -127,7 +127,7 @@ Part of the shadowcat-codebase-panels skill. Read it before changing or reviewin
   never dockable-over, never floatable, never minimizable — `STAGE_ID` vetoed in both the drop
   and menu paths.
 - Panel modules declare `Contribution.panel` metadata (`icon`, `labelKey`, `gmOnly?`,
-  `defaultPlacement`); defaults: chat docked right, every other panel launcher-closed (absent
+  `defaultPlacement`); defaults: chat docked right; tool Options (`scene-tools:options`) docked right in its own group, started closed for the `player` and `spectator` roles (`startClosed`); every other panel launcher-closed (absent
   from the layout tree, not a minimized chip) until opened from the topbar `LauncherMenu`
   ([[shadowcat-codebase-client-shell]]) — toggling the same launcher item again minimizes it
   back to a statusbar chip.

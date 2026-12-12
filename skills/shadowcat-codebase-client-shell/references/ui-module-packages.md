@@ -20,8 +20,8 @@ Part of shadowcat-codebase-client-shell: per-package notes for entry, core-ui, p
   media query; `grid-template-rows` reserves a status bar row of `var(--statusbar-height)` (default `2rem`) in both states, which grows to `max(var(--statusbar-height), var(--input-height-coarse))` on a coarse pointer (see references/buttons-motion-and-touch-styling.md).
   panels = the panel manager ([[shadowcat-codebase-panels]]); stage = the canvas stage well
   (inviolable — never docked/floated/minimized); the panel modules each contribute one
-  `shadowcat.panel`; defaults are launcher-closed for every panel except chat (docked right
-  by default); game-settings gmOnly. `topbar` = `@shadowcat/module-topbar`: hosts
+  `shadowcat.panel`; defaults are launcher-closed for every panel except chat (docked right)
+  and tool Options (docked right for a GM; `startClosed` for the `player` and `spectator` roles); game-settings gmOnly. `topbar` = `@shadowcat/module-topbar`: hosts
   `LauncherMenu` (open/close any registered panel by id via `AppContext.panels.toggle` — a
   TOGGLE that minimizes a panel already in front but brings a docked background tab, a covered
   floating window or a non-shown compact view forward instead; each item is a `role="menuitemcheckbox"`
