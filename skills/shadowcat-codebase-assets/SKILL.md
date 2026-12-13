@@ -45,7 +45,7 @@ Covers every file and seam of the asset pipeline: data::asset and its process, a
   row-first-then-trash (`discard_asset_files` moves the canonical and every sibling into the
   server trash, or removes them at once when the operator sets `trash_retention = "disabled"`;
   no asset code calls a raw unlink). A sibling absent at the staged stem REMOVES the stale one at the final
-  stem (a pass-through replace has no `.orig`; an undecodable one has no derivatives).
+  stem (a pass-through replace has no `.orig`; one over the decode bound has no derivatives).
 - **Every commit+file-op pair holds the read side of `AppState.write_barrier`** — and never
   the network-bound stream or the CPU-bound conversion (`process_staged_blocking`, on the
   blocking pool) before it. The chunked
@@ -55,9 +55,14 @@ Covers every file and seam of the asset pipeline: data::asset and its process, a
 - **The bytes decide the content type.** `detect_image_type` sniffs PNG/JPEG/GIF/WebP/BMP/TIFF
   magic and SVG text (every type `process` has a branch for); a client's declared `image/*` the
   bytes disprove becomes `application/octet-stream` (`label_content_type`); a non-image
-  declaration is kept as a label. Nothing is rejected for conversion reasons: SVG,
-  animations, static WebP, non-images and undecodable files are stored pass-through with a
-  `conversion_note`.
+  declaration is kept as a label. `process::identify` then decides the stored type.
+- **A damaged or unknown file is never stored.** Every upload, chunked completion, replace,
+  reconvert and fetched chat image goes through `process_staged`, which answers
+  `AssetError::Rejected` (422 with the reason for an uploader; a fetched image is silently skipped)
+  for a file that does not decode, is
+  cut short, or is not an image, SVG, audio, video, PDF or JSON. SVG, animations, static WebP,
+  video, PDF, JSON and an image over the decode bound are stored as they arrive. World import does
+  not run this check.
 - **Derived tags are never client-writable and are recomputed on every commit, replace,
   reconvert, placement change, folder delete (reparent) and folder Update** — the last through
   `refresh_derived_tags_for_folder_subtree` in BOTH write paths (`apply_intent` and
@@ -101,7 +106,7 @@ Covers every file and seam of the asset pipeline: data::asset and its process, a
   `INLINE_CONTENT_TYPES`; everything else — SVG included — is an attachment (`<img>` embedding
   is unaffected), naming itself via the shared `mutate::attachment_disposition` helper (also used
   by `mutate::original`'s retained-original download, never a bare `"attachment"` restated at a
-  second call site). A GM-declared pass-through type is stored verbatim but cannot execute.
+  second call site). A stored SVG or PDF can carry script and so never renders inline.
 - **Every `http::assets::serve` response branch (canonical, every `?variant=`, and its own
   304/not-modified replies) sets `Cache-Control: no-cache`** — the request URL carries no asset
   version, so a cache must always revalidate through `If-None-Match` rather than trust a heuristic

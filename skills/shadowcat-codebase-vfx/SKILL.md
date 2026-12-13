@@ -23,9 +23,8 @@ stall the stage.
   `SHEET_MAX_PX`=4096, lossless) writes `.sheet.webp` + `.sheet.json`
   siblings at commit/reconvert, NEVER lazily; `SheetMeta` (rows/cols/count/
   `frame_ms`/per-frame width/height) persists on `AssetMeta.sheet` as flat
-  `sheet_*` columns (sheet_rows NULL ⇔ None). `SIBLING_SUFFIXES` is 5
-  members (`.orig`, `.thumb.webp`, `.preview.webp`, `.sheet.webp`,
-  `.sheet.json`); `sheet_path` exposes the sheet sibling's path.
+  `sheet_*` columns (sheet_rows NULL ⇔ None). `SIBLING_SUFFIXES`
+  holds both beside the other derivatives; `sheet_path` exposes the sheet sibling's path.
 - `http::assets` — `serve` gains `?variant=sheet` (the tiled image; 404 when
   the sibling is absent, never canonical-fallback, never regenerate) and
   `GET /api/assets/{uuid}/meta` (membership-gated metadata, no bytes).
@@ -74,10 +73,9 @@ stall the stage.
 
 ## Hard invariants
 
-- **Sheet generation is commit-time only.** An upload/reconvert is never
-  rejected for a sheet-generation reason, and a missing `.sheet.webp` is a
-  404, never a lazy re-derive (the pipeline's pass-through-on-failure
-  convention).
+- **Sheet generation is commit-time only.** An upload/reconvert is rejected
+  only when a frame is damaged, never because a sheet cannot be made, and a
+  missing `.sheet.webp` is a 404, never a lazy re-derive.
 - **One validation+authz source for one-shots.** `ws::vfx` is the only
   implementation; the raw frame and `/fx` must agree (never-fork). Denial is
   a SILENT drop — no error frame, so a non-reader never learns whether the

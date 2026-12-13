@@ -85,10 +85,10 @@ channel's own posture.
   original stays canonical and every non-GM player's playback fallback. **Unlike
   `Variant::Thumb`/`Variant::Preview`, the Opus siblings are explicitly NOT `Variant`s and bypass `ensure_derivative`
   entirely** — `http::assets::serve`'s `?variant=opus|opus-webm` branch 404s a missing sibling
-  rather than regenerating one, since a minutes-long transcode is produced at commit time or not
-  at all. Over-cap input or any pipeline failure falls back to pass-through
-  (`audio:untranscoded` tag, applied by the caller's `tags::derive`) with no derivative; `duration_ms`
-  is still measured from the container's packets when they can be walked.
+  rather than regenerating one, since a minutes-long transcode is produced at commit time, or by the
+  `data::asset::audio_upgrade` sweep for stored audio that has none. `audio::pcm::read_pcm` decodes in blocks and `audio::encode::Encoder` encodes them as they
+  come, so length is not limited. Audio that cannot be decoded is refused. `audio:untranscoded` marks
+  stored audio the sweep has not converted (yet, or because it cannot be decoded).
   `AssetMeta.duration_ms`/`sample_rate` (both `Option<i64>`) are populated by this pipeline.
 - `@shadowcat/audio` (framework-neutral, Web-Audio-injected via `context.ts`'s `*Like`
   interfaces — no jsdom): `AudioEngine` (the per-world mixer graph: `master ← duck ← {music,
@@ -168,8 +168,8 @@ channel's own posture.
   (`ConfigSeed` vs `AudioTransport`) — a uniform single-origin guard was tried and is a
   documented spec contradiction; do not "simplify" it back to one origin.
 - The canonical asset never changes format for audio — Opus is always a sibling, never a
-  replacement; an audio asset's `content_type`/bytes at the canonical path are whatever was
-  uploaded (or the pass-through note explains why no conversion ran). The Opus sibling(s) are
+  replacement; the bytes at the canonical path are whatever was uploaded, and `content_type` is
+  what those bytes hold (`process::identify`). The Opus sibling(s) are
   NOT `Variant`s (see `data::asset::process::audio` above) — never regenerated lazily on serve.
 - `AudibleEmitter.token` is a `cap::READ`-gated identity disclosure — never remove that gate to
   "match" `token_light_emission`'s visibility-blind posture; they are deliberately different.

@@ -19,14 +19,18 @@ Part of the shadowcat-codebase-assets skill; read it when changing or consuming 
   a canonical touches its siblings through them. `create_asset_from_bytes` wraps stage + process
   + commit for the in-memory link-preview caller.
 - `data::asset::process` — BLOCKING image work. `process_staged(staged, arrived_type,
-  arrived_size, retain)` → `Processed { content_type, byte_size, meta, converted }`. Constants
+  arrived_size, retain, audio_containers, trash)` → `Processed { content_type, byte_size, meta, converted }`, or
+  `AssetError::Rejected`. It calls `identify::identify` first: JPEG, SVG, PDF and JSON checks, and
+  the `identify::container` walkers (`mp4_tracks`, `matroska_tracks`), which check that every box or
+  element fits in the file and tell video from audio without needing the codec. Constants
   `THUMB_PX`/`PREVIEW_PX`/`LOSSY_QUALITY`, `MAX_DECODE_AXIS_PX`/`MAX_DECODE_ALLOC_BYTES` (the
   bound every decode AND the animation probe run under), `WEBP_CONTENT_TYPE`, `SIBLING_SUFFIXES`
-  (`.orig`, `.thumb.webp`, `.preview.webp`, `.sheet.webp`, `.sheet.json` — the single statement
+  (`.orig`, `.thumb.webp`, `.preview.webp`, `.sheet.webp`, `.sheet.json`, `.opus.ogg`,
+  `.opus.webm` — the single statement
   of the sibling set; `sibling_paths`, `derivative_path`, `original_path` derive from it),
   `write_derivatives` (regenerate-on-demand), `Variant`. For an animated source
   (`is_animated`), `process_staged` additionally derives a grid sheet ONCE at commit/reconvert
-  via `generate_grid_sheet` (never lazily, never a hard failure): `.sheet.webp` (frames tiled
+  via `generate_grid_sheet` (never lazily; only a damaged frame fails the upload): `.sheet.webp` (frames tiled
   near-square, downscaled past `SHEET_MAX_PX`=4096, lossless) + `.sheet.json`, with the
   geometry/timings recorded on `AssetMeta.sheet` (`SheetMeta`) as flat `sheet_*` columns
   (`sheet_rows` NULL ⇔ `None`). `sheet_path` exposes the sheet sibling's path; `serve` gains
@@ -34,14 +38,20 @@ Part of the shadowcat-codebase-assets skill; read it when changing or consuming 
   `GET /api/assets/{uuid}/meta` (membership-gated metadata without bytes). See
   `shadowcat-codebase-vfx` for the consumers.
 - `data::asset::process::audio` — the audio sibling of the pipeline above, dispatched from the
-  same `process_staged`: `symphonia` probe+decode → `rubato` resample to 48kHz (if needed) →
+  same `process_staged`: `symphonia` probe+decode (Opus by libopus) → `rubato` resample to 48kHz (if needed) →
   Opus VBR encode → Ogg and/or WebM mux (`AudioContainers`, selected at import). **The
   canonical asset is NEVER swapped to Opus** — the original stays canonical. **Unlike
   `Variant::Thumb`/`Variant::Preview`, the `.opus.ogg`/`.opus.webm` siblings are explicitly NOT
   `Variant`s and are never regenerated on serve** — a missing one 404s rather than re-transcoding.
-  `AssetMeta.duration_ms`/`sample_rate` (both `Option<i64>`) are populated by this pipeline; a pass-through upload
-  can carry `duration_ms` too, so a transcoded asset is one with a duration and no `conversion_note`
-  (`SqliteRepository::list_transcoded_audio_assets`). See
+  `AssetMeta.duration_ms`/`sample_rate` (both `Option<i64>`) are populated by this pipeline. A transcoded
+  asset is one with a duration and no `conversion_note`
+  (`SqliteRepository::list_transcoded_audio_assets`); stored audio without one is converted by
+  `data::asset::audio_upgrade` at server start and after a world import, which keeps and logs a file
+  it cannot convert (`list_unconverted_audio_assets`). That list also holds every video and untyped row, because
+  sound stored under a video type is recognised from its bytes; `set_audio_converted` then rewrites
+  `content_type` and the derived tags, with no version bump. The same sweep repairs outdated
+  siblings (`process::audio::upgrade`). It decodes without a lock and takes the WRITE side of
+  `write_barrier` only to swap the files, after checking that the asset's version is unchanged. See
   `shadowcat-codebase-audio` for the full transcode/mixer picture.
 - `data::asset::tags` — `derive(DeriveInput { content_type, meta, folder_names, provenance })`
   → sorted derived set: kind ("image" + subtype, or "other"), "animated"/"gif-animated",
