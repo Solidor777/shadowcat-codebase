@@ -39,7 +39,9 @@ Part of the shadowcat-codebase-assets skill; read it when changing or consuming 
   canonical asset is NEVER swapped to Opus** — the original stays canonical. **Unlike
   `Variant::Thumb`/`Variant::Preview`, the `.opus.ogg`/`.opus.webm` siblings are explicitly NOT
   `Variant`s and are never regenerated on serve** — a missing one 404s rather than re-transcoding.
-  `AssetMeta.duration_ms`/`sample_rate` (both `Option<i64>`) are populated by this pipeline. See
+  `AssetMeta.duration_ms`/`sample_rate` (both `Option<i64>`) are populated by this pipeline; a pass-through upload
+  can carry `duration_ms` too, so a transcoded asset is one with a duration and no `conversion_note`
+  (`SqliteRepository::list_transcoded_audio_assets`). See
   `shadowcat-codebase-audio` for the full transcode/mixer picture.
 - `data::asset::tags` — `derive(DeriveInput { content_type, meta, folder_names, provenance })`
   → sorted derived set: kind ("image" + subtype, or "other"), "animated"/"gif-animated",

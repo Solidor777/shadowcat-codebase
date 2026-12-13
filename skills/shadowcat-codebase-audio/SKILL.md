@@ -34,7 +34,7 @@ channel's own posture.
 ## Key files & seams
 
 - `data::engine::audio` — `PlaylistEngine { tracks: Vec<PlaylistTrack>, mode: PlaylistMode,
-  channel: AudioChannel, fade_ms }`, `PlaylistMode { Sequential, Shuffle, LoopAll, Single }`
+  channel: AudioChannel, fade_ms }`, `PlaylistMode { Sequential, Shuffle, LoopAll, Single, Simultaneous, Soundboard }`
   (wire form is snake_case), `AudioChannel { Music, Ambience, Sfx }` (wire form is lowercase;
   `"master"`/`"ui"` are CLIENT-ONLY buses that never appear here), `AudioStateEngine { playing:
   Vec<PlayingTrack>, shuffle_seed: u32 }`, `PlayingTrack { id, playlist: Option<Uuid>,
@@ -87,7 +87,8 @@ channel's own posture.
   entirely** — `http::assets::serve`'s `?variant=opus|opus-webm` branch 404s a missing sibling
   rather than regenerating one, since a minutes-long transcode is produced at commit time or not
   at all. Over-cap input or any pipeline failure falls back to pass-through
-  (`audio:untranscoded` tag, applied by the caller's `tags::derive`) with no derivative.
+  (`audio:untranscoded` tag, applied by the caller's `tags::derive`) with no derivative; `duration_ms`
+  is still measured from the container's packets when they can be walked.
   `AssetMeta.duration_ms`/`sample_rate` (both `Option<i64>`) are populated by this pipeline.
 - `@shadowcat/audio` (framework-neutral, Web-Audio-injected via `context.ts`'s `*Like`
   interfaces — no jsdom): `AudioEngine` (the per-world mixer graph: `master ← duck ← {music,
@@ -204,8 +205,9 @@ channel's own posture.
   seeks again to close the lag. It also drops the pre-seek reading, or a load as long as the jump would be
   adopted as the element's constant offset.
 - **Track end is client-observed, server-decided.** `audio::transport::handle_transport_locked`
-  silently drops a `TrackEnded` that arrives before the asset's `duration_ms` has elapsed (or when
-  the duration is unknown), and an element can end early by the server's clock, so one report is not
+  silently drops a `TrackEnded` that arrives before the asset's `duration_ms` has elapsed (with no
+  stored duration, only a GM's report advances; once the playlist is deleted it stops the entry, where `Next` is
+  refused), and an element can end early by the server's clock, so one report is not
   enough: `TrackEndReporter` repeats it from `sync` while the entry stays in `playing`, five repeats
   at most, because every report spends the sender's `AUDIO_RATE_PER_MIN`. Until then `holds` keeps
   `sync` from seeking or starting the ended element (a start replays the opening and ends again); a

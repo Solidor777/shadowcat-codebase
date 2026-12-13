@@ -27,10 +27,12 @@ Continues "Key files & seams" from key-files-and-seams-02-protocol-http-auth-cli
 - **Presence**: `Room.presence` counts live connections per user; `Room::presence_connect` and
   `presence_disconnect` return true only on the 0<->1 transitions, and `ws::conn` then
   `broadcast_aux`es `ServerMsg::Presence` to every connection in the room. Out-of-band: no seq,
-  never buffered or resynced, so it carries transitions only. The starting snapshot rides on
+  never in the replay buffer, so it carries transitions only. The starting snapshot rides on
   `ServerMsg::Welcome.online_users`, read from `Room::presence_online` (the same map, the
   receiving user included, built after their own `presence_connect`), so a late joiner never
-  waits for another member's next transition. The client surface is `WsClientHandlers.onPresence`
+  waits for another member's next transition. The lag replay covers sequenced events only, so
+  `egress_loop` keeps the set it has told its client (`egress_loop::told_online`) and, after a broadcast lag,
+  sends the differences from `Room::presence_online`. The client surface is `WsClientHandlers.onPresence`
   and `AppContext.presence`.
 - **`ServerMsg::MemberProfile{user, username, colour, pronouns, has_avatar}`**: the member's
   roster row, out-of-band like `Presence`. Two senders. `RoomRegistry::broadcast_member_profile`
