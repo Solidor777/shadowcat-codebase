@@ -161,7 +161,7 @@ source of truth. The ones agents break most:
 
 **Build / test / lint commands:**
 - Client build (produces `dist/`): `pnpm build` (= `pnpm --filter @shadowcat/shell build`).
-- Client tests: `pnpm -r test` (Vitest). Typecheck: `pnpm -r typecheck`. Lint: `pnpm lint` (ESLint).
+- Client tests: `pnpm -r test` (Vitest). Every vitest config sets `maxWorkers: packageTestWorkers()` (`scripts/lib/cpu-budget.mjs`: half the idle CPU); gates also run at below-normal priority. Typecheck: `pnpm -r typecheck`. Lint: `pnpm lint` (ESLint).
 - Server (from `src/server/`): `cargo test`, `cargo fmt`, `cargo clippy`.
   Docs gate commands (docs:serve, docs:check-rust-examples, docs:check-examples, lint:docs, lint:props, lint:comments), the two-block and two-invocation lint constraints, how examples compile inside their host module, and the bind:this handling: read references/docs-gates-and-build.md before running or changing them. All docs checks are errors repo-wide with no advisory tier.
 - CI builds the client **before** cargo (embed ordering) across the three-OS matrix.
