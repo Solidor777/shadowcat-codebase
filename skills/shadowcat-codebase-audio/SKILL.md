@@ -198,6 +198,11 @@ channel's own posture.
   `AudioEngine.unlock()`
   is the one call site that constructs the context, and anything that arrives before it
   (`applyState`/`applyAudibility`) is queued (`#latestState`/`#pendingAudibility`), not dropped.
+- **Never seek an element that is still seeking.** A `currentTime` write abandons the seek in progress,
+  and `sync` runs every second, so re-seeking on drift alone keeps a slow connection silent forever.
+  `syncElementPosition` returns early on `MediaElementLike.seeking`; the next call after the seek lands
+  seeks again to close the lag. It also drops the pre-seek reading, or a load as long as the jump would be
+  adopted as the element's constant offset.
 - **Track end is client-observed, server-decided.** `audio::transport::handle_transport_locked`
   silently drops a `TrackEnded` that arrives before the asset's `duration_ms` has elapsed (or when
   the duration is unknown), and an element can end early by the server's clock, so one report is not
