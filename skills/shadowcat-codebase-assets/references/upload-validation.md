@@ -28,7 +28,9 @@ pool on the staged file, with memory bounded whatever the file size.
 - **PDF** (`identify::check_pdf`): trailer (startxref and the end-of-file marker), `lopdf` load, at least one
   page, and every page's content streams decompressed (cap `MAX_PAGE_CONTENT_BYTES`) and parsed as
   operators to the end by `check_operations`, in steps of at most `MAX_PARSE_STEP_BYTES` (a single
-  operation longer than that is refused as damaged).
+  operation longer than that is refused as damaged). A step ends at a line break or, when none is in
+  reach, after an operator and its white space (`operator_cuts`, which never cuts inside a comment,
+  string, array, dictionary or inline image).
 - **Video** (`identify::container`: `mp4_tracks`, `matroska_tracks`): every box or element
   header is walked, parts must fill the file and each parent exactly, no codec decode. A container
   holding audio only goes to the audio pipeline.
