@@ -19,10 +19,12 @@ Part of the shadowcat-codebase-assets skill; read it when changing or consuming 
   a canonical touches its siblings through them. `create_asset_from_bytes` wraps stage + process
   + commit for the in-memory link-preview caller.
 - `data::asset::process` — BLOCKING image work. `process_staged(staged, arrived_type,
-  arrived_size, retain, audio_containers, trash)` → `Processed { content_type, byte_size, meta, converted }`, or
-  `AssetError::Rejected`. It calls `identify::identify` first: JPEG, SVG, PDF and JSON checks, and
-  the `identify::container` walkers (`mp4_tracks`, `matroska_tracks`), which check that every box or
-  element fits in the file and tell video from audio without needing the codec. Constants
+  arrived_size, retain, audio_containers, max_image_bytes, trash)` → `Processed { content_type, byte_size, meta, converted }`, or
+  `AssetError::Rejected`. It refuses an image over `max_image_bytes`, then calls `identify::identify`: JPEG, SVG, PDF
+  and JSON checks, and the `identify::container` walkers (`mp4_tracks`, `matroska_tracks`), which
+  check that every box or element fits in the file and tell video from audio without needing the
+  codec. An image over the decode bound gets `oversize::check` instead of a decode. Per-type checks:
+  references/upload-validation.md. Constants
   `THUMB_PX`/`PREVIEW_PX`/`LOSSY_QUALITY`, `MAX_DECODE_AXIS_PX`/`MAX_DECODE_ALLOC_BYTES` (the
   bound every decode AND the animation probe run under), `WEBP_CONTENT_TYPE`, `SIBLING_SUFFIXES`
   (`.orig`, `.thumb.webp`, `.preview.webp`, `.sheet.webp`, `.sheet.json`, `.opus.ogg`,
@@ -115,13 +117,16 @@ Part of the shadowcat-codebase-assets skill; read it when changing or consuming 
   than reaching FTS5 with a syntax error.
 - `Config.retain_originals` (default `true`; CLI `--retain-originals`, env
   SHADOWCAT_RETAIN_ORIGINALS) — host-level disk policy, forwarded into `NewAssetBytes`/`PostPublishDeps`/`FetchDeps`.
+- `Config.image_max_bytes` (default `DEFAULT_IMAGE_MAX_BYTES`; CLI `--image-max-bytes`, env
+  SHADOWCAT_IMAGE_MAX_BYTES) — the largest image file; forwarded to `process_staged` as `max_image_bytes`
+  (see references/upload-validation.md).
 - Client core (`src/client/core/src/`): `asset-rest.ts` (`listAssets`, `uploadAsset`,
   `replaceAsset`, `deleteAsset`, `queryAssets`, `patchAsset`, `bulkPatchAssets`,
   `reconvertAsset`, `originalUrl`, `restErrorText`), `asset-upload.ts` (`startChunkedUpload`,
   `CHUNK_THRESHOLD_BYTES`, `ChunkedUploadError` — whose `partial` carries the asset a
   single-shot upload created when only the follow-up placement failed, so a caller repairs it
   instead of re-uploading), `assets.ts` (`AssetResolver` — `url(uuid,
-  variant?)`, `onAssetChanged`, `reconcile`, `onListingInvalidated`; `AssetOp`,
+  variant?)`, `onAssetChanged`, `reconcile`; `AssetOp`,
   `AssetVariant`, `AssetChangedNotice`). `@shadowcat/types` re-exports the ts-rs `Asset`,
   `AssetMeta`, `AssetOp`, `AssetPage`, `PatchAssetRequest`, `BulkAssetRequest`,
   `CreateUploadRequest`/`CreateUploadResponse`, `AssetFolderEngine`.
@@ -138,7 +143,8 @@ Part of the shadowcat-codebase-assets skill; read it when changing or consuming 
   `uploadQueue.svelte.ts` beside `UploadQueue.svelte`). Pick mode: the `assetPick` /
   `pickAsset` AppContext seam opens `AssetPickOverlay` (contributed into
   `shadowcat.surface:overlay`, deliberately NOT GM-gated — any member picks; the managing
-  panel contribution is `gmOnly`). Replaces the retired `@shadowcat/module-assets`.
+  panel contribution is `gmOnly`). A pick whose `presets.kind` is `pdf` or `video` is locked to that
+  kind (`AssetBrowser`'s `lockedKind`; `FilterBar` hides the Kind filter). Replaces the retired `@shadowcat/module-assets`.
   Browser additions: the grid has no native drag (the shared drag controller drives `FolderTree`
   and `AssetGrid`, with `ROOT_DROP_ID` clearing the folder; see `shadowcat-codebase-client-shell`);
   `FolderTree` is a thin wrapper over ui-kit's `DocFolderTree` and carries a context menu that calls

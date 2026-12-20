@@ -48,7 +48,7 @@ Continues "Key files & seams" from key-files-and-seams-01-chat-module.md.
   `run_pending_enrichments`, after an OCC re-read against the current stored document (see the
   post-publish section in references/link-previews.md — this producer runs unattended, well after the original sender's
   own authorization already gated the message's existence). FOUR coupled chokepoints:
-  1. **Create-gate exemption** (`apply_intent::is_baseline_message = doc.doc_type == MESSAGE_DOC_TYPE &&
+  1. **Create-gate exemption** (`authorize_create_intent`'s local `is_baseline_message = doc.doc_type == MESSAGE_DOC_TYPE &&
      ctx.world_role == WorldRole::Player && doc.owner == Some(ctx.user_id)`) — lets a Player
      create a `message` doc even though `core:create` is otherwise GM-only by world default.
   2. **Ingress guard** (`ops_target_message`, WS `Intent` + HTTP `write_ops`) — rejects any

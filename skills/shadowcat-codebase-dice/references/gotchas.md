@@ -32,7 +32,7 @@ Part of the shadowcat-codebase-dice skill; read it before changing docs-ratchet,
   no syntax for `CritTrigger::HasSymbol`, a deliberate scope boundary: it names an opaque,
   system-defined `Symbol`, and this crate carries zero game-system vocabulary). `xs<N>`/`xf<N>`
   are roll-level parser scratch state (`P.crit_success`/`P.crit_fail`) consumed into
-  `SuccessConfig` only when the resolved mode is `SuccessCount` — silently dropped under `Total`,
+  `SuccessConfig` only when the resolved mode is `SuccessCount` — dropped under `Total` (never an error; `notation::ignored_in_total` reports it and the chat send names it in a System notice),
   mirroring `e<N>`'s existing mode-gating precedent (see the `e<N>`/`rs<N>` gotcha in references/key-files-and-seams-02-expertise-sum-recalc-notation.md) rather
   than FORCING `SuccessCount` the way `cs>N`/`cf<N` do.
 - **Expertise DP is the highest-risk piece of the whole engine** — it is verified via

@@ -17,7 +17,9 @@ Part of the shadowcat-codebase-tls skill. Read it before changing or reviewing T
   `selfsigned::regen_reason` says so. `main` calls `TlsRuntime::spawn_maintenance`, which runs the
   tick once a minute; the PEM stamp is compared on every tick, while the self-signed expiry and SAN
   re-check (`regen_reason`) runs only once `SELFSIGNED_CHECK_SECS` (24 hours) has elapsed since the
-  last one. An ACME task would use the same seam; `TlsSource::Acme` is status vocabulary
+  last one. That daily pass also repeats the expiry warning for an operator certificate, expired
+  ones included (`warn_if_expiring`, called from `warn_if_operator_expiring`); a certificate the
+  server made itself renews and never warns. An ACME task would use the same seam; `TlsSource::Acme` is status vocabulary
   only. Rationale: `docs/design/built-in-https.md` §2 (invariants) and §8 (listener).
 - **Three self-signed certificates, chosen by peer address.** `resolver::PeerScope::of(ip, trusted_proxy)`
   (the ONE classifier: a listed trusted proxy is `Public` first; then loopback is `Host`; private,
@@ -44,7 +46,7 @@ Part of the shadowcat-codebase-tls skill. Read it before changing or reviewing T
   `SanSources::interface_ips` for something a peer can see leaks the host's LAN. The admin route
   `http::routes::admin_tls` reads `ConnMeta` from connect-info and calls
   `TlsRuntime::admin_status_for(scope, now)`, so it reports the certificate that admin's own
-  connection received (`admin_status` keeps the `Lan` scope; no connect-info means `Lan`).
+  connection received (no connect-info means `Lan`; `admin_status_for` is the only admin-status reader).
 - `tls::keyfile` / `tls::selfsigned` / `tls::pem` — the certificate material. `keyfile::write_private`
   restricts the still-empty temporary file BEFORE any secret byte is written and returns the error
   when the OS refuses, so the caller (`selfsigned::load_or_generate`'s `persist_error`) degrades to
@@ -72,7 +74,7 @@ Part of the shadowcat-codebase-tls skill. Read it before changing or reviewing T
   until the connection task AND every lease have ended. It is absent when the router is not served
   through `serve_router`.
 - `http::conn_serve::ConnSource` / `ServeIo` — the source/IO traits `serve_router` is generic over.
-  `impl ConnSource for TcpListener` is the bare-listener source `http::serve` accepts in doc
+  `impl ConnSource for TcpListener` is the bare-listener source `http::serve_with` accepts in doc
   examples and tests. `accept_error_pause` is the one accept-error policy.
 - `http::conn_serve::set_accepted_nodelay` — decides what the server configures on an accepted TCP
   socket (the TCP no-delay option), called by `impl ConnSource for TcpListener`, by `SniffListener`'s
@@ -86,7 +88,7 @@ Part of the shadowcat-codebase-tls skill. Read it before changing or reviewing T
   source that only carries test traffic needs no socket policy.
 - `http::conn_serve::serve_router` + `ConnLimits` / `ServeOutcome` / `ServeEnd` / `DrainReport` /
   `StallCuts` — the loop, its bounds and its closing report. `ConnLimits::for_config` is the
-  derivation `http::serve` uses (it sets `egress_window` from `Config::egress_window`). Drain
+  derivation callers of `http::serve_with` use (it sets `egress_window` from `Config::egress_window`). Drain
   order: `serve_router::on_drain` hook runs once, then graceful shutdown to every connection, then at
   `ConnLimits::drain_timeout` the kill (`kill` module: connection IO is failed with an error, not
   aborted), then `drive` drops a connection that has not ended `KILL_GRACE` later, then

@@ -50,7 +50,7 @@ Part of the shadowcat-codebase-formula skill; read it when changing or consuming
 - Server twin: `crate::formula` (`src/server/src/formula/`) — `formula::types` (`FormulaError`,
   `FormulaErrorKind`, `FormulaValue`, the four caps), `formula::lexer::tokenize`,
   `formula::parser::parse`/`Expr`/`BinOp`/`FnName`, `formula::evaluate`/`Resolve`,
-  `formula::graph::resolve_all`, `formula::resolver::SystemLeafResolver` (the engine's ONE
+  `formula::graph::resolve_all` (compiled for tests only, with `MAX_GRAPH_VISITS`: no server code resolves a keyed graph of formulas), `formula::resolver::SystemLeafResolver` (the engine's ONE
   reference-semantics decision: a dotted path reads LITERALLY from a document's `system` band —
   a path such as stats.hp.final reads `/system/stats/hp/final`; a number leaf is the value, absent → `unknown-ref`,
   present-but-not-a-number → `type`) plus `resolver::NoHostResolver` (the shared
@@ -72,8 +72,8 @@ Part of the shadowcat-codebase-formula skill; read it when changing or consuming
 **Arithmetic semantics that surprise formula AUTHORS** (the `evaluate` and `lexer` modules): `/` is
 float division and `%` is JS TRUNCATED remainder, so `-7 % 2` is `-1`, not the floored `1`; neither
 implicitly rounds, so a value requiring an integer needs an explicit `FnName.floor`/`FnName.round`,
-and `FnName.round` is JS-native, meaning ties go toward positive infinity rather than away from
-zero — a real difference for negative operands. Both `x / 0` and `x % 0` are a `"div-zero"` error,
+and `FnName.round` takes a half away from zero (`round(-2.5)` is -3, unlike the JavaScript built-in, which ties toward +∞) and
+keeps the sign of a negative input that rounds to zero (`-0`). Both `x / 0` and `x % 0` are a `"div-zero"` error,
 never `Infinity`/`NaN`; every numeric literal, arithmetic result and resolved reference is gated
 through `finite` in both evaluators, so no successful result is non-finite for any `Expr` and an overflow surfaces
 as `"non-finite"` instead of leaking downstream. **A leading-dot decimal is not a numeric

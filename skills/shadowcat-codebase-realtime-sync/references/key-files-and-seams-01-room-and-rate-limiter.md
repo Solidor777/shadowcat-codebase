@@ -117,7 +117,7 @@ Part of the shadowcat-codebase-realtime-sync skill; read it when editing ws::roo
     ([[shadowcat-codebase-server-ops]]) calls after `conn_serve::serve_router` returns, bounded by
     `http::session_wait`. `egress_loop` clones `WsState.shutdown` into its own
     `EgressConnState.shutdown` and selects on `shutdown.changed()` as the FIRST arm of its biased
-    select (see the FIFO-ordering invariant in SKILL.md for why it sits ahead of `egress_loop::erx` too)
+    select (see the biased-select invariant in SKILL.md for why it sits ahead of `egress_loop::erx` too)
     — on a real shutdown or a dropped sender it sends a Close frame and exits the loop, which is
     what lets its `ConnectionGuard` drop and the count reach zero.
   - **Heartbeat.** `egress_loop` owns a `tokio::time::interval(PING_INTERVAL)` (30s, a

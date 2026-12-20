@@ -37,7 +37,7 @@ Continues "Key files & seams" from key-files-and-seams-01-rng-spec-outcome-eval.
   cursor (`fold`); **the group-boundary reconstruction is the correctness core** — a wrong
   boundary silently mis-sums a multi-group roll. If `cfg.difficulty` is set, classifies via
   `oriented_margin` + `classify::classify`; otherwise reports a bare total (`pass`/`margin`/
-  `tier_*` all `None`).
+  `target`/`tier_*` all `None`). `/` drops the remainder except inside the arguments of `floor`, `ceil` and `round` (and any function nested in them), where `fold`'s `exact` flag keeps each value as an exact `eval::sum::exact::Q` fraction (integer numerator and denominator, never `f64`) so the function has a fraction to round; `Round` takes a half away from zero. Whole-number values keep the integer saturating path.
 - `dice::eval::success` — `evaluate_success(spec, cfg: &SuccessConfig, raws) ->
   RollOutcome`: if `cfg.expertise > 0`, first runs `eval::expertise::allocate` over a cloned
   `records` to mutate chosen dice's `value`/`expertise`, THEN pools **all kept records across
@@ -72,7 +72,7 @@ Continues "Key files & seams" from key-files-and-seams-01-rng-spec-outcome-eval.
   `entropy_seed()`-keyed `NoiseRng`, same as any other roll, and never bypasses this function's
   own base-naturals-only reconstruction.
 - `dice::notation` (its `lexer` and `parser` submodules) — `lex`/`Token`/`ParseError` +
-  `parse(input: &str, ctx: ParseContext) -> Result<RollSpec, ParseError>` (recursive descent:
+  `parse(input: &str, ctx: ParseContext) -> Result<RollSpec, ParseError>` plus `ignored_in_total(input, ctx) -> Result<Vec<&'static str>, ParseError>` (both run `parse_noting_ignored`; a Total-mode roll reports the dropped roll-level tokens (the four `chat::rolls::IGNORED_TOKENS` lists) in that order, a success-counting roll reports each operator and function its expression holds, once each in first-seen order, because it pools its dice and ignores arithmetic; `RollSpec` records nothing of them, and `chat::rolls::ignored_tokens` is the chat-side caller) (recursive descent:
   `expr := term (('+'|'-') term)*`; `term := factor (('*'|'/') factor)*`; `factor := '(' expr ')'
   | '-' factor | fn_call | dice | int`, `fn_call := ident '(' expr (',' expr)* ')'`). `fn_call`
   recognizes an `Ident` as a math function only when immediately followed by `(` at the `factor`
@@ -97,11 +97,11 @@ Continues "Key files & seams" from key-files-and-seams-01-rng-spec-outcome-eval.
   `ParseError::DuplicateExpertise`. `expertise` is only consumed when the FINAL resolved mode is
   `SuccessCount(SuccessConfig{expertise, ..})` — if the notation instead resolves to `Total`
   (e.g. `t<N>` under Total-ambient context with no
-  `cs>N`/`cf<N`), any parsed `e<N>` value is silently
-  dropped, never an error. The parser carries an analogous `required_successes: Option<i32>`
+  `cs>N`/`cf<N`), any parsed `e<N>` value is dropped
+  (never an error; `ignored_in_total` reports it). The parser carries an analogous `required_successes: Option<i32>`
   scratch field set by an `rs<N>` token, mirroring `e<N>`'s exact pattern: a duplicate `rs<N>` is
   `ParseError::DuplicateRequiredSuccesses`, and the value is consumed only into
-  `SuccessConfig.required_successes` when the resolved mode is `SuccessCount` — silently dropped
+  `SuccessConfig.required_successes` when the resolved mode is `SuccessCount` — dropped
   under `Total` (`TotalConfig` has no equivalent field; `t<N>` already fills that role via
   `TotalConfig.difficulty`). `required_successes` gates `eval::success::evaluate_success`'s entire
   pass/margin/tier classification (`match cfg.required_successes { None => ..., Some(req) => ... }`)

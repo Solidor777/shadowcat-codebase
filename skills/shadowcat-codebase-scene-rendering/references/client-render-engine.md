@@ -4,10 +4,9 @@ Part of the shadowcat-codebase-scene-rendering skill; read it before changing sr
 
 - `src/client/render/src/` — engine-owned PixiJS layer: the `backend` + `pixi-backend`
   modules (renderer host), `engine`, `reconciler` (doc→scene reconcile), `compositor`,
-  `layers` (`CORE_LAYERS` z-order, 0-based: `CORE_LAYERS.background` 0, `CORE_LAYERS.grid` 1,
-  `CORE_LAYERS.tiles` 2, `CORE_LAYERS.regions` 3, `CORE_LAYERS.drawings` 4, `CORE_LAYERS.walls` 5,
-  `CORE_LAYERS.tokens` 6, `CORE_LAYERS.templates` 7, `CORE_LAYERS.vfx` 8, `CORE_LAYERS.lighting` 9,
-  `CORE_LAYERS.mask` 10, `CORE_LAYERS.overlays` 11 —
+  `layers` (`CORE_LAYERS` z-order, 0-based: `"background"` 0, `"grid"` 1,
+  `"regions"` 2, `"drawings"` 3, `"walls"` 4, `"tokens"` 5, `"templates"` 6, `"vfx"` 7, `"lighting"` 8,
+  `"mask"` 9, `"overlays"` 10 (a `CoreLayerId` array, so an index is `CORE_LAYERS.indexOf(id)`) —
   read the array, not this list, before placing a module layer: a module's fractional `order` is
   relative to these indices, so an off-by-one lands it under the wrong neighbour),
   `camera`, `grid`, `token-view` + `token-animator` (tween),

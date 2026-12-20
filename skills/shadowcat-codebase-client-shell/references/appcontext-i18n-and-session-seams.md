@@ -4,9 +4,10 @@ Part of shadowcat-codebase-client-shell: the system contract, i18n, selection cl
 
 - **`SYSTEM_CONTRACT` and the server-seeded world-setting defaults.**
   `SYSTEM_CONTRACT = "shadowcat.system"` is the singleton contract a game-system module claims to
-  become "the" active system for a world (`ModuleRegistry::systemModule()` resolves the winner
-  through the SAME active/demoted `activeProvidersOf` bookkeeping every other singleton contract
-  uses — a losing claimant is excluded exactly as elsewhere, no separate resolution mechanism).
+  become "the" active system for a world. `ModuleRegistry` has no system accessor: the winner is
+  elected by the SAME active/demoted bookkeeping as every other singleton contract (a losing claimant
+  is excluded exactly as elsewhere), and a reader that needs the system module finds the manifest
+  whose `provides` names `SYSTEM_CONTRACT` (as `GameSettingsPanel` does).
   A system's world-setting defaults are declared in its `module.json` `systemDefaults` (the
   manifest, validated server-side — see `shadowcat-codebase-module-toolchain`; the client's
   `ManifestSchema` shape-checks it for authoring feedback only), and the SERVER writes the
@@ -147,7 +148,9 @@ Part of shadowcat-codebase-client-shell: the system contract, i18n, selection cl
   auto-dismiss `$effect` schedules its dismiss timer off `activeNotifications()` (i.e. `items`), so a
   queued notification gets no timer at all until promotion makes it visible, at which point the
   effect re-runs on the new `items` array and schedules it fresh from that moment — a notification's
-  auto-dismiss clock does not start ticking while it sits in the queue.
+  auto-dismiss clock does not start ticking while it sits in the queue. `NotificationCenter.clear()` drops every
+  visible and queued notification at once (one emit, none when empty); `App` calls it on arrival at the
+  login route, so no notice, including one with an action button, outlives the signed-in session.
 - **`allocateSortKey`/`appendSortKey`/`SORT_KEY_DENSITY` (`@shadowcat/core`'s `sort-key` module) are
   THE shared gap-based sibling-ordering primitive** for any document tree with an integer `sort`
   field: a fresh sibling gets a key spaced `SORT_KEY_DENSITY` (1000) away from its neighbours

@@ -94,8 +94,8 @@ Part of the shadowcat-codebase-documents-permissions skill; read it when touchin
   (never embedded, but — unlike `table` — MAY carry a parent), see
   `shadowcat-codebase-tables-notes` for both engine bodies and `note`'s
   `data::sqlite::notes::check_note_parent` placement check),
-  `validate_engine(doc_type, engine)
-  -> Result<(), DataError>` (deserializes the body against that doc_type's typed struct;
+  `normalize_engine_opt(doc_type, engine)
+  -> Result<Option<Value>, DataError>` (the production gate; `validate_engine` is its `#[cfg(test)]` spelling that discards the output; deserializes the body against that doc_type's typed struct;
   `deny_unknown_fields` on every struct — engine-defined types WITHOUT an `engine` body error, and
   non-engine types WITH one error too, so a non-engine `doc_type` can never smuggle a typed body
   in). `data::validation::validate_engine_tree` is the recursive ingress
@@ -180,7 +180,7 @@ Part of the shadowcat-codebase-documents-permissions skill; read it when touchin
   returns ALL levels' polygons/lit-cells in one payload, each group individually tagged with its
   own `level` (the same multi-scope pattern `"footprints"` and `"audibility"` use) — the server
   does not filter to one floor server-side; the CLIENT filters to the viewed level at render time
-  (`RenderEngine.toVisibility`/`toLighting`, matching `polygons`/`lit` groups on
+  (`RenderEngine.toVisibility`/`parseLightingPayload`, matching `polygons`/`lit` groups on
   `scene === activeScene && level === viewedLevel`). `SceneSubscribe.level` is consumed only by
   `enrich_vision_explored`, which uses it to select which floor's persistent EXPLORED-FOG memory
   gets echoed into the payload's `explored` key — a narrower scope than "what `\"vision\"`

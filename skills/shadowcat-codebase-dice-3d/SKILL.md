@@ -53,6 +53,28 @@ with 3D dice off never downloads or initializes either.
   `createRollQueue`/`enqueueRoll`/`dequeueRoll` cap concurrent tumbles at
   `MAX_CONCURRENT_ROLLS` and per-roll dice at `MAX_DICE_PER_ROLL` (the remainder is a "+N"
   badge on the chat card path — the card is the source of truth, the overlay a courtesy).
+- `DiceEngine.setAppearance(look: DiceLook)` — the look (`color`, `labelColor`, `material`: plastic, metal or glass)
+  that dice thrown from then on take; dice already on the table keep theirs. `DiceOverlay` pushes
+  `resolveDeviceColors()` (the device's `settings.ts` values over theme tokens) into it, and the settings-panel section
+  `DiceAppearance.svelte` edits them (`cssColor.ts`'s `cssColorToHex`). `dieColors.ts` derives text colours, so the user
+  never picks one for contrast: `readableNumberColor` (the WCAG contrast ratio, `contrastRatio`, picks black or white) and `highlightColorFor`
+  (the lit face's fill).
+- **The lit result face.** A die other than a d4 shows its rolled face filled in the highlight colour with the number in
+  `readableNumberColor` of that fill; a d4 (read at a corner) lights each face meeting the rolled corner with the number
+  on a highlight disc. `litMaterial` renders it: the texture is the only light (emissive at full strength, opaque,
+  taking nothing from scene lights or the reflection map), so contrast holds on every material and tilt.
+- `restPose.ts` (rest-pose maths: `lowestFace`, `FLAT_TOLERANCE_RAD`; a die that ends leaning is blended flat over the
+  last `SETTLE_BLEND_FRAMES`), `labelLayout.ts` (`fitLabel`, `LABEL_TEXTURE_SIZE`: sizes each label to its face polygon),
+  `underline.ts` (`needsUnderline`: underlines a 6/9-style label only when the die also has its turned reading).
+- **Camera.** The camera looks straight down from `BASE_CAMERA_HEIGHT` (17.2) times `cameraDistanceScale(heightPx)` with
+  `CAMERA_FOV` 50 degrees; the scale is 1 until an overlay is tall enough that a die would pass `MAX_DIE_SCREEN_PX`
+  (100 CSS px), then pulls back. `setReservedTop(px)` keeps dice below the stage's own controls (and the banner); it
+  takes effect on the next throw or `resize`.
+- **Result banner.** `bannerFor` (`banner.ts`) builds `BannerData` from the roll's `RollOutcome`: `total` is
+  `successes ?? total`, `target` is `outcome.target ?? null`, `verdict` comes from `outcome.pass` (`null` when
+  there is no target). `ResultBanner.svelte` draws it (an emblem shows only when `target` is set; it is `aria-hidden`
+  because the chat card already announces the result), `bannerHeightPx` sizes it, and `DiceOverlay` adds its height to
+  `setReservedTop`. It leaves with the roll's dice.
 - `settings.ts` / `performanceSeam.ts` / `audioSeam.ts` — the per-device appearance override
   (`readDice3DSettings`/`writeDice3DSettings`, localStorage) and two seam functions
   (`dice3dEnabled`/`reducedMotionPreferred`/`antialiasPreferred`, `playThrowSound`) reading the
@@ -137,7 +159,7 @@ with 3D dice off never downloads or initializes either.
   window blur) means a gesture began before the dice appeared, so no press is taken until it ends.
   Right/middle presses are never recorded there, since a native context menu can swallow their
   pointerup.
-- **Pixel ratio and camera distance.** `DiceEngineOpts.pixelRatio` is optional (the engine uses 1 when omitted); `DiceOverlay` sets it to the device pixel ratio capped at 2, times the performance budget's render scale. That value is `dicePixelRatio`, and the render scale comes from `renderScalePreferred`, which takes the resolved `AppContext`. `cameraDistanceScale`(height) pulls the camera back (a multiplier of at least 1) once the overlay is tall enough that a die would pass 200 CSS px. `DiceEngine.resize` applies that distance, and `ensureEngine` calls it once after `init` because the overlay's ResizeObserver fires before the engine exists and again only on a size change.
+- **Pixel ratio and camera distance.** `DiceEngineOpts.pixelRatio` is optional (the engine uses 1 when omitted); `DiceOverlay` sets it to the device pixel ratio capped at 2, times the performance budget's render scale. That value is `dicePixelRatio`, and the render scale comes from `renderScalePreferred`, which takes the resolved `AppContext`. `cameraDistanceScale`(height) pulls the camera back (a multiplier of at least 1) once the overlay is tall enough that a die would pass `MAX_DIE_SCREEN_PX` (100 CSS px). `DiceEngine.resize` applies that distance, and `ensureEngine` calls it once after `init` because the overlay's ResizeObserver fires before the engine exists and again only on a size change.
 - **A `table_draw` tumbles too** — its `TableDrawSegment.outcome` carries the same
   `DieRecord` shape as a `roll_embed`, and nested draws recurse; a table draw is not
   recalculable, so it keys at recalc count 0.

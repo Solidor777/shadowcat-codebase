@@ -49,7 +49,7 @@ Part of the shadowcat-codebase-scene-rendering skill; read it before changing th
   `TemplateEngine::validate`). A gate keyed on the mode instead of on the payload is bypassable by
   switching modes; a further mode-scoped numeric field follows this same read-site pattern.
 - **`RegionView` mirrors `WallView` exactly** — a dumb per-frame reconciler with
-  NO client-side secrecy logic. The `"regions"` render layer sits between `"tiles"` and
+  NO client-side secrecy logic. The `"regions"` render layer sits between `"grid"` and
   `"drawings"` in the `layers` module's `CORE_LAYERS`. Only regions the viewer is permitted to see ever
   reach `store` in the first place: `setRegionVisibility(doc, true)` sets `permissions.default =
   "none"` (NOT just a `/engine` override — not `/system`), so `filter_command` drops a secret region's whole

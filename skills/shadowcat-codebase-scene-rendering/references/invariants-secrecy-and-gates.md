@@ -9,13 +9,13 @@ Part of the shadowcat-codebase-scene-rendering skill; read it before changing an
   scene" a cached value should be filtered against can itself change before the cache is
   consumed. `RenderEngine.pendingDerived` is the concrete instance: a `vision` frame
   arriving before `store.appliedSeq` catches up is held behind the watermark. Caching an
-  ALREADY-FILTERED `VisibilityInput` (the result of `toVisibility`/`toLighting` run at
+  ALREADY-FILTERED `VisibilityInput` (the result of `toVisibility` run at
   frame-ARRIVAL time) is what must not happen: a client-local scene switch
   (`reapplyViewedScene`) can land while a frame sits pending, and that stale pre-filtered snapshot
   is then silently flushed and painted on top of the SWITCHED-TO scene once the watermark catches
   up — a fog hole computed for scene A rendered on scene B. So `pendingDerived` caches the RAW
   `{payload, seq}` only, and
-  `flushPendingDerived()` re-runs `toVisibility(p.payload)`/`toLighting` at FLUSH time, which reads
+  `flushPendingDerived()` re-runs `toVisibility(p.payload)` at FLUSH time (lighting is cosmetic and is not held: `onSceneFrame` parses it eagerly with `parseLightingPayload`, and `reapplyViewedScene` re-parses the last raw payload), which reads
   `viewedScene()` internally and therefore always filters against the scene that is current AT
   FLUSH, not at arrival. Any future engine cache that spans a client-local scene switch (not just
   vision/fog) must follow this same raw-payload-cache/filter-at-consumption shape — filtering
@@ -48,8 +48,8 @@ Part of the shadowcat-codebase-scene-rendering skill; read it before changing an
   `visible_cells_cached(user, scene, lenient)`; `Revealed` ⇒ the same mask unioned with
   `get_explored` (deferred past the scene-read-lock scope, since `get_explored` is async and must
   not run under the guard). GMs are exempt from
-  both gates entirely. `publish::visible_cache`/`publish::explored_cache` memoize per `(scene, lenient)`/
-  `scene` within one `publish` call so a batch of Creates doesn't recompute the mask or refetch
+  both gates entirely. `Room::publish_correlated` memoizes, in two maps local to one call, the visible mask per `(scene, lenient)` and the
+  explored set per scene, so a batch of Creates doesn't recompute the mask or refetch
   explored per token. `Room::publish` fetches the world capability defaults (`Repository::world_cap_defaults`, an await that cannot run under the scene read guard) only when `batch_needs_world_defaults` finds a token Create or a token rotation write under the `OwnTurn` facing rule; every other batch skips the read. **By design: a dark scene under `Visible` still refuses non-GM token
   placement into an unseen cell** — the same fail-closed reasoning the per-step traversal gate
   uses, scoped here to Create. Do NOT "fix" this by softening the defaults — it is the correct
@@ -66,7 +66,7 @@ Part of the shadowcat-codebase-scene-rendering skill; read it before changing an
   `polygons` + the post-lock `explored` are unchanged, GM stays `mode:"all"`. **Environment light
   is edge-projected and `blocksLight`-occludable SERVER-SIDE (`lighting::env_light_polys`,
   `SceneEcs`'s `lighting_inputs_from`) — this is a genuine secrecy input, not cosmetic.** A cell's
-  illumination (`lighting::cell_illumination`) composes the boundary-projected environment ambient
+  illumination (`lighting::cell_illumination_from`, read through `LightingInputs::cell_light`) composes the boundary-projected environment ambient
   with placed lights and feeds `point_qualifies`/`cell_visible`, which gates both `player_lit_mask`
   and the movement gate (`visible_cells`/`visible_cells_cached`) — so occluding the
   environment ambient behind a `blocksLight` wall genuinely narrows what a non-GM can see and move

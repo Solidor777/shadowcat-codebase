@@ -8,7 +8,7 @@ Continues "Key files & seams" from key-files-and-seams-01-types-snapshot-transit
   parented (never embedded) and its parent must resolve to a `combat` document. The
   parent-is-a-combat check itself runs at the persistence chokepoint (`apply_intent`'s Create arm
   in `data::sqlite`), not inside `validate_containment` (which only checks parentedness/embedding,
-  no DB access) — it checks `apply_intent::batch_combats` (the set of combat ids this SAME batch
+  no DB access) — it checks `apply_correlated_intent::batch_combats` (the set of combat ids this SAME batch
   is Creating) OR a DB load, so a Create batch that creates a combat and its combatants together in
   one `Intent` is admitted without a spurious "parent must be a combat" rejection.
   `validate_containment` recurses into every embedded descendant, so it also catches a
@@ -87,14 +87,13 @@ Continues "Key files & seams" from key-files-and-seams-01-types-snapshot-transit
   world's `WorldCapDefaults` and resolves them through `SceneEcs::ctx_access` — the same
   `effective_owner_via` + `resolve_access_world` pair document egress uses — so the gate's
   readability decision and what the caller actually receives on the wire are ONE decision, not two.
-  `SceneEcs::system_defaults_doc() -> Option<&Document>`
-  is the cached `system-defaults` singleton every `resolve_combat_rules` caller in `scene` reads
-  its `system` argument from.
+  `resolve_combat_rules` callers in `combat::transition` read the system-defaults, world and scene
+  overlays from `CombatSnapshot.chain`; `SceneEcs::system_defaults_doc` is a `#[cfg(test)]` accessor no
+  production code reads.
 - Client (`@shadowcat/core`, `src/client/core/src/scene-docs.ts`): `buildCombatDoc`,
   `buildCombatantDoc` (stamps `owner` and, unless `hidden`, an `owner`-role `users` entry so the
-  owner may write their own resources — hidden strips both), `buildResourceRegistryDoc`,
-  `buildEffectDoc`. The `resource-registry` singleton itself is SERVER-seeded (empty) by the
-  world-config seed path — no client seed helper exists; a client must fetch the existing
+  owner may write their own resources — hidden strips both), `buildEffectDoc`. The `resource-registry` singleton itself is SERVER-seeded (empty) by the
+  world-config seed path — shipped client code has no seed helper (`buildResourceRegistryDoc` exists only in the test-only `@shadowcat/core/test` entry); a client must fetch the existing
   singleton (via the world snapshot) and `Update` it, never `Create` a second one — the same
   singleton-uniqueness gate `data::world_seed::CONFIG_SINGLETON_DOC_TYPES` seeds for all ten
   config doc types rejects a duplicate `Create` as `RejectReason::Conflict`.

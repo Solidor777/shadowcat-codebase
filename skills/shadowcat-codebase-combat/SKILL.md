@@ -140,12 +140,12 @@ The per-file map of the combat family: types and chain resolver, snapshot, trans
   scene a same-batch `Update`/`Delete` genuinely frees (a true→false transition, or an active
   combat moving off the scene, via `merged_combat_engine`, the in-memory field-change replay that
   drives this decision ahead of the real `validate_engine_tree` merge). It then walks `ops` once
-  more, consulting and mutating ONE `apply_intent::scene_owner` map (`HashMap<scene, combat_id>`, lazily seeded
+  more, consulting and mutating ONE `apply_correlated_intent::scene_owner` map (`HashMap<scene, combat_id>`, lazily seeded
   per scene by `SqliteRepository::ensure_scene_owner_seeded`/`SqliteRepository::
   active_combat_owner` — a scene already named by that pre-scan's freed set is deliberately left
   unseeded, so an earlier same-batch claim on it validates against the state the batch will
   actually leave, not a stale DB row a later op is about to invalidate): a claim (Create or Update
-  making some combat `active: true` on a scene) succeeds when `apply_intent::scene_owner` carries no entry for
+  making some combat `active: true` on a scene) succeeds when `apply_correlated_intent::scene_owner` carries no entry for
   that scene, or already maps it to that combat's own id; a release removes the entry only when it
   still maps to that SAME combat's id. This closes the
   deactivate-then-reactivate-different-combat same-scene batch shape (pinned by

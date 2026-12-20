@@ -199,5 +199,8 @@ check cs2 "/srv/checkouts/shadowcat/src/client/core/src/tour.ts"            "sha
 check cs3 "C:/Dev/Shadowcat/src/client/core/src/dnd.ts"                     "shadowcat-codebase-client-shell"
 check cs4 "/srv/checkouts/shadowcat/src/client/core/src/keybindings.ts"     "shadowcat-codebase-client-shell"
 check cs5 "C:/Dev/Shadowcat/src/client/core/src/base-path.ts"               "shadowcat-codebase-client-shell"
+check pl1 "C:/Dev/Shadowcat/src/modules/sheet-playlist/src/PlaylistSheet.svelte" "shadowcat-codebase-sheets"
+check wb1 "C:/Dev/Shadowcat/src/server/src/http/world_bundle.rs"             "shadowcat-codebase-assets"
+check dt1 "/srv/checkouts/shadowcat/src/server/src/http/detach.rs"           "shadowcat-codebase-realtime-sync"
 
 echo "ALL HOOK TESTS PASS"

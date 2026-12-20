@@ -25,7 +25,7 @@ Case table for the "NEVER FORK A DECISION ACROSS TWO PATHS" invariant in SKILL.m
   world/vision/lighting/chat/dice/faction/condition/channel/system-defaults config-docs, and the
   combat family (combat, combatant, combatant group, resource-registry, effect, combat-history) gets REAL
   server-side ingress validation instead
-  (`validate_engine`/`validate_engine_tree`, `deny_unknown_fields` per struct) — this is the band
+  (`normalize_engine_opt` under `validate_engine_tree`, `deny_unknown_fields` per struct) — this is the band
   engine-owned geometry (movement-collision, vision) lives in, not a `system`-body exception.
   See `shadowcat-codebase-documents-permissions` for the
   `data/engine/` registry, `shadowcat-codebase-combat` for the combat family, and
@@ -216,3 +216,7 @@ Case table for the "NEVER FORK A DECISION ACROSS TWO PATHS" invariant in SKILL.m
   `WorldSession` test of `WorldSession.shareRuler` (a session constructs its
   `ShareRulerPreference` over the global storage); `ShareRulerPreference`'s own test is a
   node-environment file that injects its storage instead.
+
+## A server operation never depends on an open tab
+
+`http::detach::run_mutations_to_completion` wraps the HTTP router and runs every state-changing request (every method except GET, HEAD, OPTIONS and CONNECT) to its end on a task of its own, so a client that disconnects does not cancel it. A WebSocket connection reads its socket in a task of its own (`ws::conn`'s `read_ahead`) into an inbound queue bounded by `INBOUND_QUEUE_BYTES`, so what the client already delivered leaves the operating system's receive buffer while a handler is still working. Bytes the operating system still holds unread when a connection resets can be lost; no code in the process can take them back. Route-level code adds nothing for this.

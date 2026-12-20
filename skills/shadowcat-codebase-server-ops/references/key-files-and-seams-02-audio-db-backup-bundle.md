@@ -134,8 +134,8 @@ Continues "Key files & seams" from key-files-and-seams-01-config-router-serve-ad
   in the tx, the `apply_command` Move-arm precedent) → `Self::self_parent_error` — in the Create
   arm's own order. `import_world`
   also rejects (whole-transaction rollback) a bundle whose `data.documents` carries two documents
-  of the same `SINGLETON_DOC_TYPES` doc_type, mirroring `apply_intent`'s own intra-batch
-  `apply_intent::claimed_singletons` tracking (`import_world` builds its own equivalent local) —
+  of the same `SINGLETON_DOC_TYPES` doc_type, mirroring `apply_correlated_intent`'s own intra-batch
+  singleton tracking (`import_world` builds its own equivalent local) —
   a bundle is untrusted input assembled outside any live
   `apply_intent` call, so nothing else in the insert loop would otherwise catch this.
   `http::world_bundle::export_world`/`import_world` are the two routes, both server-admin-only

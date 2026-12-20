@@ -2,7 +2,7 @@
 
 Read before changing `SheetMeta`, `SheetsController`'s open path, the remembered sheet sizes, or a sheet's dropdown controls.
 
-- `pickSheetContribution(registry, doc)` returns the winning provider's whole `Contribution` (its id, component and `SheetMeta`); `pickSheet` returns only that `component`. `SheetsController` uses the contribution form because it needs the id and the size. Ordering, priority tie-break and dedup rules are the ones in SKILL.md.
+- `pickSheetContribution(registry, doc)` returns the winning provider's whole `Contribution` (its id, component and `SheetMeta`); a caller wanting only the view reads `.component`. `SheetsController` needs the id and the size. Ordering, priority tie-break and dedup rules are the ones in SKILL.md.
 - `SheetMeta.defaultSize` (`Partial<Record<DeviceClass, PanelSize>>`) is the size a provider's window opens at, per device class; a class left out opens at the panel manager's own default. All six sheet modules (actor, fallback, item, note, playlist, table) declare pc, tablet and phone sizes.
 - `deviceClass()` (ui-kit, reactive) is `"phone"` for a compact viewport, else `"tablet"` when the primary pointer is coarse, else `"pc"`; jsdom reads `"pc"`. It reads `isCompactViewport`, so the phone/tablet boundary lives in one place.
 - Open size order in `SheetsController`'s `#register`: the remembered size for key `"<contributionId>|<deviceClass>"`, else `SheetMeta.defaultSize[deviceClass]`, else the panel manager default. The remembered size is keyed by provider id, not document, so every sheet of one kind shares it.

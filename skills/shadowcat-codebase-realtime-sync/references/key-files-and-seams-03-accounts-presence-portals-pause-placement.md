@@ -54,8 +54,10 @@ Continues "Key files & seams" from key-files-and-seams-02-protocol-http-auth-cli
   re-runs its own module reconcile. A new `ServerMsg` needs its Rust variant, the generated type,
   a Zod arm in `wire.ts` and a `WsClientHandlers` hook; `wire.test` carries a per-tag table that
   fails until the new tag is listed.
-- **Session pause** (`ws::session_pause`): one rule for every refusal path. The `ClientMsg::Intent`
-  arm of `ws::conn` asks `intent_refusal`; typed requests (`MoveRequest`, a `ChoosePortal` that
+- **Session pause** (`ws::session_pause`): one rule for every refusal path. The decision for a
+  document write is `writes_refused`; the `ClientMsg::Intent`
+  arm of `ws::conn` asks `intent_refusal` (which wraps it) and the HTTP document write path
+  (`http::routes::write_ops`) asks it directly, answering `AppError::Conflict` (HTTP 409); typed requests (`MoveRequest`, a `ChoosePortal` that
   picks a destination, the ten combat intents) ask `msg_refusal`, classified by `blocks_msg`.
   `ClientMsg::combat_request_id` is the one list of the combat intents `blocks_msg` reads. A refusal is a `MoveError`, `PortalChoiceError` or `CombatError` carrying `RejectReason::Paused`,
   which `WsClient` maps to `SessionPausedError`; an intent refusal is a `Reject`. A GM is never

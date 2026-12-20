@@ -62,10 +62,11 @@ Part of the shadowcat-codebase-scene-rendering skill; read it before changing sr
 - `scene-docs` (`src/client/core/src`) — **vision/lighting/movement data model: the server mask
   consumes these shapes; the client lighting render (see `lighting` in references/client-fog-sweeps-lighting-perf.md) is display-only**:
   world-scoped config-docs `world-settings`/`light-gradation`/`vision-modes`
-  (builders + deep-frozen MIRRORS `DEFAULT_WORLD_SETTINGS`/`DEFAULT_GRADATION`/`SEED_VISION_MODES`
-  of the server's engine-literal/seed definitions — the server seeds every config singleton; the
-  gradation/vision builders `structuredClone` the frozen default, while `buildWorldSettingsDoc`
-  defaults to the EMPTY overlay), per-scene `SceneSystem.vision?`/`lighting?`
+  (deep-frozen MIRRORS `DEFAULT_WORLD_SETTINGS`/`DEFAULT_GRADATION`/`SEED_VISION_MODES`
+  of the server's engine-literal/seed definitions — the server seeds every config singleton, so
+  their document builders are test-only, exported from `@shadowcat/core/test` and not from
+  `@shadowcat/core`; the gradation/vision builders `structuredClone` the frozen default, while
+  `buildWorldSettingsDoc` defaults to the EMPTY overlay), per-scene `SceneSystem.vision?`/`lighting?`
   overrides + `grid.distance?` + `bounds?`, the scene-parented `is_engine_doc_type::light` doc_type
   (`LightEngine` + `buildLightDoc`), and the fail-closed resolvers `resolveSceneSettings`/
   `resolveGradation`/`resolveVisionModes`. **`bounds`:** `SceneDimensions {width,
@@ -124,6 +125,13 @@ Part of the shadowcat-codebase-scene-rendering skill; read it before changing sr
   and re-filters the last cached vision payload against the newly-current scene. `Stage`
   passes `viewedSceneId: () => ctx.viewedSceneId` into the engine and a `$effect` watches
   `ctx.viewedSceneId`, calling `engine.reapplyViewedScene()` exactly once per change.
+  **A level switch is its own client-local seam:** `RenderEngine.reapplyViewedLevel()` (the same effect
+  calls it once per `ctx.viewedLevel` change) resets the vision watermark, drops `pendingDerived`,
+  re-subscribes the `"vision"` channel with the new `level` and re-runs the reconciler, because the
+  server filters vision per level. The drawn picture is `viewedBackground(store, sceneId, levelId)`
+  (exported from `@shadowcat/render`): the viewed level's `background` when it has one, else the
+  scene's `engine.background`. `SceneReconciler`, the stage's `data-background` attribute and the
+  empty-scene notice all read that one function, so the three cannot name different pictures.
   The scene-tools `controller` module's private `activeScene(ctx)` helper resolves through
   `ToolContext.viewedSceneId?.()` before falling back to the first scene — every doc-creating tool
   (place/wall/region/drawing/template) stamps `parent_id` onto the viewed scene, not always the

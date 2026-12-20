@@ -57,8 +57,8 @@ stall the stage.
   (re-upload or reconvert) never serves its stale `SheetMeta`), `getAssetMeta`, `SCENE_TOOL_CONTRACT` +
   `SceneToolMeta` (`contributions.ts`), `WsClient.playVfx`/`onVfx`
   (`VfxNotice`), `AppContext.vfx` (`ui-kit`).
-- `@shadowcat/render` — `"vfx"` in `CORE_LAYERS` (index 8: between
-  `templates` and `lighting`, BELOW `mask`); `vfx-view.ts` (`VfxView`,
+- `@shadowcat/render` — `"vfx"` in `CORE_LAYERS` (index 7: between
+  `templates` and `lighting`, BELOW `mask`; the layer index is its position in that array); `vfx-view.ts` (`VfxView`,
   `vfxAnchorZIndex`); `DisplayBackend`/`PixiBackend`/`MockBackend`
   `setVfx`/`removeVfx`/`tickVfx`; `computeVfxFrame` (`token-animation.ts`,
   per-frame durations, 100 ms default tail); `TokenView.transformOf` (live

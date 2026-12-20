@@ -135,6 +135,13 @@ Part of shadowcat-codebase-client-shell: the ui_state persistence pipeline, them
   contribution is `gmOnly`. Consumers: scene-tools `AssetPicker`'s browse affordance,
   `VisualKindEditor`'s face/frames/sheet picks, and `module-chat-composer`'s `image-insert` button
   (inserts a `[[asset:<uuid>|alt]]` chat span — see `shadowcat-codebase-chat`).
+- **Asset change notices** — `AppContext.assets` (`AssetResolver`) turns an asset uuid into a serve URL and
+  `AppContext.onAssetChanged(cb)` subscribes to `AssetChangedNotice`s (one per `AssetOp`: create, replace, move
+  or delete; each carries the asset's authoritative `version`) and returns an unsubscribe. A replace or a delete
+  changes what a URL serves, and the resolver already reflects it before `cb` runs; a create or a move means a
+  listing is stale, so a listing consumer refetches in `cb`. The `measured` op (a stored
+  sound loudness correction) never reaches `cb` or the resolver: `WorldSession`'s handler only drops that
+  asset's cached meta and loudness.
 - **`SegmentList.svelte`/`RollTooltip.svelte` live in `@shadowcat/ui-kit`**, not
   `module-chat-card` — the chat message segment renderer (and its single `{@html}` sink) was
   extracted here so it can be a plain `{segments, channel}`-driven component reused without

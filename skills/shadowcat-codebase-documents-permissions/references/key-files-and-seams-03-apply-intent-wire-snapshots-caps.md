@@ -17,6 +17,7 @@ Continues "Key files & seams" from key-files-and-seams-01-document-engine-token-
   `world_schemas_key(world)` — same storage shape as other world-settings singletons, not a new
   table. Broadcast: `ServerMsg::Welcome.schema_declarations` (parity only; the client never
   enforces from it, see the Hard invariants entry in SKILL.md).
+- `Repository::apply_intent` is a trait default that delegates to `Repository::apply_correlated_intent(…, intent_id: Option<Uuid>)`, which records the causing client intent id on the returned `StoredCommand` and the event-log row (so the author's own event frame echoes it); `SqliteRepository` implements only the correlated method, and every batch-local named below (`apply_correlated_intent::claimed_singletons`, `apply_correlated_intent::validated_pre_images`, `apply_correlated_intent::scene_owner`, `apply_correlated_intent::batch_combats`) lives in it.
 - `data::sqlite::apply_intent` — the singleton-`doc_type` create-gate:
   `SINGLETON_DOC_TYPES` (world-settings/faction-registry/condition-registry/resource-registry/
   system-defaults/chat-settings/dice-settings/channel-registry/light-gradation/vision-modes/
@@ -155,7 +156,7 @@ Continues "Key files & seams" from key-files-and-seams-01-document-engine-token-
   writer holds whole-document READ. Phase
   1's OCC covers only each change's own pointer, so a concurrent write to another path of the
   same document re-validates inside the transaction against the in-transaction merge
-  (`apply_intent::validated_pre_images` is the capture it diverges from) — re-validation,
+  (`apply_correlated_intent::validated_pre_images` is the capture it diverges from) — re-validation,
   never `Conflict`. `import_world` is the only other call site (inside its own
   already-exclusive transaction; it persists the bundle's enablement record with
   `validators_enabled` forced `false`); `apply_command` never runs one. Both chokepoints call

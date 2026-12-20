@@ -39,7 +39,7 @@ through `setField`/`setFields`, never a hand-derived path shape.
 - **Note pages and TOC:** `NoteEngine.kind` (`NotePageKind` text, image, pdf, video; the media kinds
   carry an `asset_id`) is read with `parseNotePageKind`, which fails closed to text; the media block
   renders through `ctx.assets.url` with a placeholder for a deleted or failing asset, and "Change
-  media" uses `pickAsset`. The table of contents comes from `collectHeadings` over the RENDERED
+  media" uses `pickAsset` with the page's own kind (`image`, `pdf` or `video`). The table of contents comes from `collectHeadings` over the RENDERED
   h1-h6 (so setext headings and raw HTML headings count) and an in-note `#fragment` click is
   intercepted to scroll with `findAnchor` instead of navigating; the sanitizer admits fragment-only
   URLs for exactly this (see `shadowcat-codebase-chat`).
@@ -55,8 +55,8 @@ through `setField`/`setFields`, never a hand-derived path shape.
   draw rule (`setDraw`) writes `engine/draw` AND a reshaped `engine/rows` (via
   `normalizeRowsForDraw`) as ONE atomic `setFields` call, since `TableEngine::validate` requires
   every row's `range` to agree with the new rule against the whole post-image.
-- **Table Draw:** `ctx.chat.drawTable({ tableId: docId, channel, count })` with `channel =
-  firstChannel(ctx.documents)`, disabled while `null`; the server's player-presentable refusal
+- **Table Draw:** `ctx.chat.drawTable({ tableId: docId, channel, count, audience })` with `channel =
+  firstChannel(ctx.documents)`, disabled while `null`; `audience` is the sheet's own `Select` (everyone, GM only or blind; a `WireAudience` of that kind) and is never stored on the table, while quick draw and chat table links stay public; the server's player-presentable refusal
   (over-cap count, empty table, cycle, missing asset, rate limit) is surfaced VERBATIM via
   `ctx.notify` — no client-side draw-count cap duplicates `MAX_TOP_LEVEL_DRAWS`. The entry
   pickers (`doc`/`draw` kinds in `EntryEditor`) use `ctx.searchDocuments(q, { limit, docTypes })`

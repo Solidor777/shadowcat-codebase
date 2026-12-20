@@ -1,6 +1,6 @@
 ---
 name: shadowcat-codebase-sheets
-description: "Use when touching the Shadowcat sheet registry: the `shadowcat.sheet:<doc_type>` contract family, `pickSheet`/`resolveDocRef`/`SheetRef`/`SheetTarget` in @shadowcat/core, `ctx.openDocument`, `SheetsController` (dynamic sheet:<docId> panel registration, wraps every sheet in `SheetHost`), `setField`/`SystemTreeEditor` (the OCC edit path), or the generic actor/item/fallback/note/table sheet modules. Covers src/client/core/src/sheets.ts + src/client/ui-kit/src/{sheetsController.svelte.ts,sheetEdit.ts,SystemTreeEditor.svelte,SheetHost.svelte} + src/modules/sheet-{fallback,actor,item,note,table}/**. For the panel-manager internals sheets mount into (layout tree, floating placement) invoke shadowcat-codebase-panels; for the template chrome `SheetHost` renders and the merge engine behind it invoke shadowcat-codebase-templates. Invoke shadowcat-codebase-core first."
+description: "Use when touching the Shadowcat sheet registry: the `shadowcat.sheet:<doc_type>` contract family, `pickSheetContribution`/`resolveDocRef`/`SheetRef`/`SheetTarget` in @shadowcat/core, `ctx.openDocument`, `SheetsController` (dynamic sheet:<docId> panel registration, wraps every sheet in `SheetHost`), `setField`/`SystemTreeEditor` (the OCC edit path), or the generic actor/item/fallback/note/playlist/table sheet modules. Covers src/client/core/src/sheets.ts + src/client/ui-kit/src/{sheetsController.svelte.ts,sheetEdit.ts,SystemTreeEditor.svelte,SheetHost.svelte} + src/modules/sheet-{fallback,actor,item,note,playlist,table}/**. For the panel-manager internals sheets mount into (layout tree, floating placement) invoke shadowcat-codebase-panels; for the template chrome `SheetHost` renders and the merge engine behind it invoke shadowcat-codebase-templates. Invoke shadowcat-codebase-core first."
 ---
 
 # Shadowcat — Sheet Registry (document panels)
@@ -37,7 +37,7 @@ the sheet, and opens/focuses the panel. This is the seam mods use to add their o
       (see Hard Invariants: the panelId-collision rule).
     - embedded child (`docId` + `embeddedPath`) → `/embedded/<coll>/<idx>/system`.
     - fail-closed: every dangling/raw/malformed ref returns `null`, never throws.
-  - `pickSheetContribution(registry, doc) -> Contribution | null` (`pickSheet` returns its `component`) — doc_type providers + the `*` fallback,
+  - `pickSheetContribution(registry, doc) -> Contribution | null` (the winning provider's whole contribution: id, component and `SheetMeta`) — doc_type providers + the `*` fallback,
     match-filtered, priority DESC (relational comparison, not subtraction — `-Infinity` ties would
     produce `NaN` otherwise), tie-broken by lexicographically LOWEST registering module id,
     deduped by `Contribution` object identity (not id string — ids aren't namespace-unique across
@@ -45,7 +45,7 @@ the sheet, and opens/focuses the panel. This is the seam mods use to add their o
   - `isDiceNotation(s)` — client-only heuristic (`NdM[+-K]`) gating the roll-to-chat affordance;
     the server owns real parsing.
 - The client `contributions` module — `Contribution.sheet?: SheetMeta { priority; match?; defaultSize? }` (`defaultSize` is a per-`DeviceClass` opening size, see references/sheet-sizes-and-picker.md);
-  `ContributionRegistry.entriesFor(contract)` (module-tagged, `pickSheet`'s data source);
+  `ContributionRegistry.entriesFor(contract)` (module-tagged, `pickSheetContribution`'s data source);
   `DefaultPlacement` includes `{ kind: "floating" }` alongside `docked`/`minimized`.
 - The ui-kit `sheetsController` module — `SheetsController` (shell-constructed like
   `PanelsBridge`; imports no module): `openDocument(ref)` (resolve → dedup via internal panelId
@@ -57,11 +57,11 @@ the sheet, and opens/focuses the panel. This is the seam mods use to add their o
   late-registration/`placeFromPersistedLocation` path to restore float/dock/minimize state;
   idempotent).
   - **`#register` registers `SheetHost`, not the picked sheet directly.** The picked
-    `component` (from `pickSheet`) is never the contribution's own `component`;
+    `component` (from `pickSheetContribution`) is never the contribution's own `component`;
     `#register` ALWAYS registers `SheetHost` (`@shadowcat/ui-kit`) as the panel's
     `component`, forwarding the picked component as `props.inner` alongside `props.docId`/
     `props.systemPrefix`/`props.close`. `SheetHost` renders `TemplateControls` (the source
-    badge + pull/revert/push chrome, see `shadowcat-codebase-templates`) above `props.inner`, so
+    badge + pull/revert/push chrome and, for a top-level actor or item the user may create, a "New copy" button, told the write root through `systemPrefix`; see `shadowcat-codebase-templates`) above `props.inner`, so
     EVERY sheet — first-party or mod-provided — gets template chrome for free without opting in.
     Any future sheet-registration change must preserve this wrapper; do not re-register the
     picked component directly, or every doc_type silently loses its template controls.
@@ -157,7 +157,7 @@ the sheet, and opens/focuses the panel. This is the seam mods use to add their o
   persisted sheet to the TOKEN's own `/system` on reload instead of its embedded actor. Any new
   `SheetRef` variant must keep its `panelId` distinguishable from every other variant's shape by
   this same reverse-parse.
-- **`pickSheet`'s priority tie-break uses relational comparison, not subtraction** —
+- **`pickSheetContribution`'s priority tie-break uses relational comparison, not subtraction** —
   `-Infinity - -Infinity` is `NaN`, which the standard array sort treats as "equal" (skipping the
   module-id tie-break) rather than throwing; two providers sharing a non-finite priority (e.g. two
   modules both registering a generic fallback) would silently fall back to registration order.
@@ -174,7 +174,7 @@ the sheet, and opens/focuses the panel. This is the seam mods use to add their o
 - A sheet's root element must be `<div role="dialog">`, not `<section role="dialog">` — Svelte's
   a11y linter flags a non-interactive element (`<section>`, implicit role `region`) carrying an
   interactive role.
-- `resolveDocRef`/`pickSheet` are pure and fail-closed by returning `null` — never throw on a
+- `resolveDocRef`/`pickSheetContribution` are pure and fail-closed by returning `null` — never throw on a
   malformed/non-object `ref` (guard `!ref || typeof ref !== "object"` before any property access).
 - An `aria-label` always overrides an element's visible text as its accessible name — a STATIC
   `aria-label` on a per-item control inside an `{#each}` (e.g. a roll-to-chat button per
@@ -199,7 +199,7 @@ Covers the shipped note and table sheet modules: the note body renderer, the dra
   `_shadowcat_module-sheet-actor.html`, `_shadowcat_module-sheet-fallback.html`,
   `_shadowcat_module-sheet-item.html`, `_shadowcat_module-sheet-note.html`, `_shadowcat_module-sheet-playlist.html`,
   `_shadowcat_module-sheet-table.html`. Produce with `pnpm build:all`.
-- Relationships: `graphify query "sheets registry openDocument SheetsController resolveDocRef pickSheet setField"`.
+- Relationships: `graphify query "sheets registry openDocument SheetsController resolveDocRef pickSheetContribution setField"`.
 - Panel-manager internals sheets mount into: [[shadowcat-codebase-panels]].
 - Document/permission model + the client-only `ITEM_DOC_TYPE` doc_type: [[shadowcat-codebase-documents-permissions]].
 - The `table`/`note` engine doc types and their client builders (`buildTableDoc`/`buildNoteDoc`/

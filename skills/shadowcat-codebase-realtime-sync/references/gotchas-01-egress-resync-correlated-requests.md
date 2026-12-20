@@ -23,10 +23,10 @@ Part of the shadowcat-codebase-realtime-sync skill; read it when changing egress
   e.g. a `Document.id: Uuid` field that isn't a valid UUID string — fails at
   `serde_json::from_str::<ClientMsg>` before `intent_id` is ever extracted, so `handle_socket`'s
   `Err(_)` arm (malformed-frame branch) has no `intent_id` to attach and sends the generic
-  `Error` instead. The optimistic prediction that intent pushed via `applyIntent` is now
-  UNRECOVERABLE: no `Event` will ever confirm it (the write never reached `apply_intent`), and no
-  `Reject` will ever roll it back — see the FIFO-misalignment invariant in SKILL.md for the cascading
-  consequence. Any id-shaped string builder (e.g. `@shadowcat/core`'s `deterministicId`) needs a
+  `Error` instead. The optimistic prediction that intent pushed via `applyIntent` stays
+  pending: no `Event` will ever confirm it (the write never reached `apply_intent`) and no
+  `Reject` will ever roll it back. Confirms match by intent id, so it shifts no other intent; only a
+  dropped connection clears it (`#undoLostIntents`, see the id-match invariant in SKILL.md). Any id-shaped string builder (e.g. `@shadowcat/core`'s `deterministicId`) needs a
   shape-asserting test (`toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-.../)`), not just a stability/
   uniqueness test — those alone cannot catch a shape defect, since two calls with the same
   (broken) inputs still compare equal to each other while still being invalid.
@@ -60,17 +60,17 @@ Part of the shadowcat-codebase-realtime-sync skill; read it when changing egress
 - **Permissions filter every broadcast per recipient** — hidden fields are stripped before
   transmission by default (see `shadowcat-codebase-documents-permissions`); only game state may
   be sent-then-hidden, never personal user information.
-- **Live search rides the broadcast** as top-N subscriptions over the same egress
-  [[m6c-2-live-search]]. `ClientMsg::Search` and the `Egress::Subscribe`/`Sub` subscription
+- **Live search rides the broadcast** as top-N subscriptions over the same egress; every
+  `ClientMsg::Search` opens one (there is no one-shot, cursor or `subscribe` flag), answered by a
+  `SearchResult` and then `SearchUpdate`s until `Unsubscribe` [[m6c-2-live-search]]. `ClientMsg::Search` and the `Egress::Subscribe`/`Sub` subscription
   record both carry `doc_types: Vec<String>` (`#[serde(default)]` on the frame, so an omitted
   field defaults to empty — no filter, every type). `ws::conn`'s ingress arm cap-checks
   `doc_types.len()` against `data::search::MAX_SEARCH_DOC_TYPES` (16) BEFORE calling the
-  repository, on BOTH the one-shot and subscribe arms — sending `ServerMsg::SearchError` on
+  repository, before the subscription is opened — sending `ServerMsg::SearchError` on
   violation — as defense-in-depth ahead of `Repository::search`'s own identical check
   (`shadowcat-codebase-documents-permissions`), so a caller that bypassed ingress validation
   entirely still cannot force an unbounded `doc_type IN (...)` clause.
-- **One-shot correlated request pairs** (`Search`→`SearchResult`/`SearchError`;
-  `Pathfind`→`PathResult`/`PathError`; `MergePull`/`MergePush`/`MergeRevert`→`MergeResult`/
+- **One-shot correlated request pairs** (`Pathfind`→`PathResult`/`PathError`; `MergePull`/`MergePush`/`MergeRevert`→`MergeResult`/
   `MergeError`, the last via `WsClient.mergePending` with a caller-sized `timeoutMs` — see
   `shadowcat-codebase-templates`) route replies to the requesting connection only (never
   broadcast); correlated by `request_id` via the `pending` map in `WsClient`. See

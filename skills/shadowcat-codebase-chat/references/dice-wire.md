@@ -102,8 +102,9 @@ Part of the shadowcat-codebase-chat skill; read it when changing roll execution,
   `pub(crate)`) is the SAME helper `ws::scene_broadcast_permitted` uses for its own
   cross-world scene pin — one idiom for "does this doc belong to world X," not two independent
   `Scope` matches.
+- **A roll that drops part of its notation is told to its sender.** After `execute_roll` succeeds, `rolls::ignored_tokens` (over `notation::ignored_in_total`, see `shadowcat-codebase-dice`) names what the roll's mode dropped: the four roll-level tokens `rolls::IGNORED_TOKENS` lists, for a Total-mode roll, or the operators and functions of a success roll. `handle_send_message` (and the inline-roll `Composer`, via `rolls::merge_ignored`) collects the names, publishes the roll first, then a separate `build_ignored_tokens_notice` System notice at `now + 1` through `build_system_error_notice`; a failed notice publish is logged and never fails the send. An edit runs no roll, so it reports nothing.
 - Client: the `chat-docs` module mirrors `roll_embed`/`roll_button` (`RollOutcomeSchema`/
-  `DieRecordSchema`, records `.passthrough()` for server-only audit fields; the
+  `DieRecordSchema`, `RollOutcome.target` is `z.number().nullish()` so a roll stored without it parses, records `.passthrough()` for server-only audit fields; the
   unknown-segment fallback REFUSES both new kinds — fail-closed; i64 `total`/`margin` can
   saturate past 2^53, a documented display-precision tradeoff). The `roll_embed` member of
   the `ChatSegment` union is the named exported `RollEmbedSegment` (plus

@@ -22,7 +22,7 @@ and **embedded into the binary** (`rust-embed`). SCSS for styles. Source lives s
 - `src/server/` — Rust workspace (authoritative). Subsystems: `data/` (documents, permissions,
   search, assets), `ws/` (realtime), `http/`, `auth/`, `scene/` (ECS, vision, fog).
 - `src/client/{core,render,shell,ui-kit}` — `core` = framework-neutral headless TS (store, wire,
-  module loader, hook bus; **no Svelte in its dep closure**); `render` = engine-owned PixiJS
+  module loader, hook bus; **no Svelte in its dep closure**; its `./test` export, `@shadowcat/core/test`, holds test-only builders for the server-seeded config documents, and shipped code never builds them); `render` = engine-owned PixiJS
   layer; `shell` = `@shadowcat/shell` app bootstrap/routing/session (builds `dist/`); `ui-kit` =
   `@shadowcat/ui-kit` Svelte runtime (AppContext, `<Surface>` host, i18n adapter).
 - `src/modules/*` — first-party contribution packages (`actors`, `assets`, `core-ui`, `entry`,
@@ -36,7 +36,7 @@ pnpm workspace = `src/types`, `src/client/*`, `src/modules/*`.
 
 ## Hard invariants
 
-The full list is `docs/design/ARCHITECTURE.md` §2 (11 invariants) — load-bearing, treat as the
+The full list is `docs/design/ARCHITECTURE.md` §2 (14 invariants) — load-bearing, treat as the
 source of truth. The ones agents break most:
 
 - **Server-authoritative, permissions per-recipient.** Client sends intents; server validates,
@@ -63,6 +63,7 @@ source of truth. The ones agents break most:
   [CLAUDE.md Cross-Platform; `docs/design/ARCHITECTURE.md` §2 invariant 10]
 - **`dist/` must be built before any cargo build of the server** — `rust-embed` validates
   `../../dist/` at COMPILE time. [[embed-dist-compile-ordering]]
+- **A server operation never depends on an open tab** (`docs/design/ARCHITECTURE.md` §2 invariant 14): `http::detach::run_mutations_to_completion` wraps the router and runs every state-changing request (any method but GET, HEAD, OPTIONS, CONNECT) on its own task to completion, while reading routes and the WebSocket upgrade run inline, and `ws::conn`'s `read_ahead` reads the socket on its own task. Detail: references/invariants-detail.md.
 - **Capability/permission model** layered server/world/document roles. [[capability-permissions]]
 - **Further invariants** (full text in references/invariants-detail.md; read it before touching the area named):
   - Three-band document shape (envelope name, typed engine body, opaque system body): the server never interprets system values; engine-defined doc types get real server ingress validation.
@@ -94,7 +95,7 @@ source of truth. The ones agents break most:
   changed, never quietly routed around. [[never-work-around-a-rule-follow-its-intent]]
 - **Comments cite SYMBOLS, never file names or line numbers (user directive).** Write
   ``see `egress_loop`'s `SceneSubscribe` arm ``, never ``see conn.rs:1313`` and never ``the handler in
-  `conn.rs` ``. Qualify by owner (`AssetResolver.url`, `chat::broadcast`), not location. Applies to
+  `conn.rs` ``. Qualify by owner (`AssetResolver.url`, `Room::broadcast_aux`), not location. Applies to
   all committed prose — doc comments and the live tracking docs. A line number is invalidated by any
   insertion above it; a symbol breaks only on rename, which a grep finds — and for this skill
   family specifically, that grep runs automatically: `node scripts/check-skill-symbol-refs-cli.mjs` (fatal, CI-wired).
@@ -162,7 +163,7 @@ source of truth. The ones agents break most:
 **Build / test / lint commands:**
 - Client build (produces `dist/`): `pnpm build` (= `pnpm --filter @shadowcat/shell build`).
 - Client tests: `pnpm -r test` (Vitest). Every vitest config sets `maxWorkers: packageTestWorkers()` (`scripts/lib/cpu-budget.mjs`: half the idle CPU). Never lower a gate's process priority: starved tests fail their wall-clock limits. Typecheck: `pnpm -r typecheck`. Lint: `pnpm lint` (ESLint).
-- Server (from `src/server/`): `cargo test`, `cargo fmt`, `cargo clippy`.
+- Server (from `src/server/`): `cargo test --all -- --skip timed_` (wide run), `cargo fmt`, `cargo clippy`. A test whose result depends on real elapsed time is named `timed_<name>` and runs in its own push-gate step (`pnpm gate:timed`); the naming rule and its guard are in references/docs-gates-and-build.md.
   Docs gate commands (docs:serve, docs:check-rust-examples, docs:check-examples, lint:docs, lint:props, lint:comments), the two-block and two-invocation lint constraints, how examples compile inside their host module, and the bind:this handling: read references/docs-gates-and-build.md before running or changing them. All docs checks are errors repo-wide with no advisory tier.
 - CI builds the client **before** cargo (embed ordering) across the three-OS matrix.
 

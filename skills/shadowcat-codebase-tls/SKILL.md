@@ -17,9 +17,7 @@ handshake. `http::conn_serve::serve_router` then owns the accept-to-drain loop i
 calling `axum::serve`, because hyper's HTTP/1 header-read timeout and HTTP/2 keep-alive pings are
 inert without a timer and `axum::serve` installs none. Every connection is built with a
 hyper-util timer and the bounds in `ConnLimits`; a response that makes no progress for
-`ConnLimits::egress_window` is cut by exactly one of three units. `http::serve` and
-`http::serve_with` wrap `serve_router` for `AppState`; `main` calls only `serve_with` (`http::serve`
-is the form tests and doc examples use).
+`ConnLimits::egress_window` is cut by exactly one of three units. `http::serve_with(source, state, shutdown_fut, limits)` wraps `serve_router` for `AppState`; it is the one entry, and `main`, tests and doc examples all call it (limits from `ConnLimits::for_config`).
 
 ## Key files & seams
 
@@ -108,8 +106,8 @@ Covers every key file and seam of TLS, the sniffing listener, the serve loop and
 
 ## Gotchas
 
-- **`axum::serve` is not the production serve loop.** Text that says `http::serve` wraps
-  `axum::serve(..).with_graceful_shutdown(..)` is stale. `http::serve_with` runs
+- **`axum::serve` is not the production serve loop.** `http::serve_with` does not wrap
+  `axum::serve(..).with_graceful_shutdown(..)`; it runs
   `conn_serve::serve_router` with `WsState::trigger_shutdown` as its `serve_router::on_drain` hook, then waits on
   `WsState::wait_for_drain` bounded by `session_wait` (the shared drain deadline, never under
   `SESSION_GRACE`). `into_service` and the audio monitor are the remaining `axum::serve` users.

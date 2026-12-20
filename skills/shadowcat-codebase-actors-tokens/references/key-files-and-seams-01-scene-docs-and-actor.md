@@ -2,7 +2,7 @@ Part of the shadowcat-codebase-actors-tokens skill; read it when editing the sce
 
 ## Key files & seams
 
-- The `scene-docs` module — builders + types (all re-exported from `@shadowcat/core`):
+- The `scene-docs` module — builders + types (re-exported from `@shadowcat/core`, except the config-document builders named below, which only the test entry `@shadowcat/core/test` exposes):
   Every builder/accessor below is re-rooted onto the envelope `name` + typed `engine` band;
   `ActorEngine`/`TokenEngine`/`FactionRegistryEngine`/`ConditionRegistryEngine` hold token/actor
   position, vision, conditions, and visual on `doc.engine`, not `doc.system` (there is no
@@ -118,11 +118,12 @@ Part of the shadowcat-codebase-actors-tokens skill; read it when editing the sce
   - `setNameHidden(doc, hidden)` — sets/clears the `OwnerOrGm` override on `/name` (the envelope
     field).
   - `FactionStance = "friendly"|"neutral"|"hostile"`, `Faction { name, color, stance }`,
-    `FactionRegistryEngine`, `buildFactionRegistryDoc(worldId, factions, id?)` (param
-    `factions: Record<string, Faction>`) — a
+    `FactionRegistryEngine`, and the test-only builder `buildFactionRegistryDoc(worldId, factions, id?)`
+    (param `factions: Record<string, Faction>`; from `@shadowcat/core/test`, since the server seeds the
+    registry) — a
     world-scoped, **parentless config-document** with an id-keyed faction map.
-  - `Condition { name, icon, fx? }`, `ConditionRegistryEngine`, `buildConditionRegistryDoc(worldId,
-    conditions, id?)` (param `conditions: Record<string, Condition>`) — same parentless
+  - `Condition { name, icon, fx? }`, `ConditionRegistryEngine`, the test-only `buildConditionRegistryDoc(worldId,
+    conditions, id?)` (`@shadowcat/core/test`; param `conditions: Record<string, Condition>`) — same parentless
     config-document shape as factions; `icon` is an emoji glyph rendered as a token badge.
     `fx?: ConditionFx { tint?, desaturate?, highlight? }` (css-`#rrggbb` colors, ingress-validated
     by `Condition::validate`; `deny_unknown_fields`) authors built-in token-art effects for tokens

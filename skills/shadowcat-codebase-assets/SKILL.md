@@ -56,13 +56,19 @@ Covers every file and seam of the asset pipeline: data::asset and its process, a
   magic and SVG text (every type `process` has a branch for); a client's declared `image/*` the
   bytes disprove becomes `application/octet-stream` (`label_content_type`); a non-image
   declaration is kept as a label. `process::identify` then decides the stored type.
-- **A damaged or unknown file is never stored.** Every upload, chunked completion, replace,
-  reconvert and fetched chat image goes through `process_staged`, which answers
-  `AssetError::Rejected` (422 with the reason for an uploader; a fetched image is silently skipped)
-  for a file that does not decode, is
-  cut short, or is not an image, SVG, audio, video, PDF or JSON. SVG, animations, static WebP,
-  video, PDF, JSON and an image over the decode bound are stored as they arrive. World import does
-  not run this check.
+- **A damaged or unknown file is never stored, and every type is checked twice.** Every upload,
+  chunked completion, replace, reconvert and fetched chat image goes through `process_staged`,
+  which answers `AssetError::Rejected` (422 with the reason for an uploader; a fetched image is
+  silently skipped) for a file that is not an image, SVG, audio, video, PDF or JSON, or that is cut
+  short or damaged anywhere in its bytes. The check runs on the arrived file (`identify::identify`,
+  the decoders, `oversize::check`) and again on every file the server makes from it (converted
+  WebP, thumb, preview, grid sheet, Opus sounds: `check_made_image`, `check_made_sound`; failure
+  is `MADE_FILE_UNREADABLE`). An image over `Config.image_max_bytes` (default 50 MiB) is refused first. Per-type depth, the size limit and the one known gap: references/upload-validation.md.
+  World import runs the same check on every asset file and sibling
+  (`http::world_bundle::vet::vet_bundle_assets`, through `process_staged` on a scratch copy): the
+  row's type and size become what the bytes prove, and an asset with a failing file, or a sound whose
+  length is missing or 0 or less, is left out of the import and listed in `ImportSummary.left_out`
+  (name + reason) for the GM.
 - **Derived tags are never client-writable and are recomputed on every commit, replace,
   reconvert, placement change, folder delete (reparent) and folder Update** — the last through
   `refresh_derived_tags_for_folder_subtree` in BOTH write paths (`apply_intent` and
@@ -142,6 +148,7 @@ Covers every file and seam of the asset pipeline: data::asset and its process, a
   which the crate constructs with no limits at all and which would otherwise allocate a
   header-sized canvas before reading a pixel. The chat link-preview path reaches this decoder
   without elevated privilege, so the bound is load-bearing, not defense-in-depth.
+  Over the bound: structure walk only, `oversize::check` (references/upload-validation.md).
 - **ETag == `"{id}-{version}"`** for the canonical AND its derivatives (a derivative is
   regenerated whenever the canonical's version changes, so the version keys it).
 - **World deletion removes the whole `<assets_path>/<world_id>/` directory AFTER the row
@@ -176,8 +183,10 @@ Covers every file and seam of the asset pipeline: data::asset and its process, a
 
 - **`AssetChanged` is out-of-band** (`broadcast_aux`), never replayed on resync;
   `AssetResolver.reconcile` repairs from any full listing. `Created`/`Moved` never change a
-  URL — they invalidate LISTINGS (`onListingInvalidated`); `Replaced` changes bytes (rev bump);
-  `Deleted` resolves to the placeholder. The upload's own `created` frame precedes any later
+  URL — they reload LISTINGS (the asset browser reloads from its `onAssetChanged` AppContext
+  subscription); `Replaced` changes bytes (rev bump); `Deleted` resolves to the placeholder;
+  `Measured` (a sound's loudness correction was stored) only drops the cached asset meta and
+  loudness (`worldSession`'s `onAssetChanged` returns before the resolver and the listeners). The upload's own `created` frame precedes any later
   frame a test waits for on a socket opened before the upload.
 - **`Asset.modified_at` is the one asset date** (the baseline schema has no upload-time column). It is set by `upload`, by the chunked upload's completion and by `http::assets::replace` (through `set_asset_modified_at`, after `commit_replacement`); rename, tag, move, favourite and `reconvert` never change it (`commit_replacement` is shared with reconvert, so the stamp lives in `replace`). `ExportedAssetRow.modified_at` reads an older bundle's `created_at` through a serde alias. The default sort is `AssetSort::Modified`, and `dir` (`AssetSortDirection`) flips the keyset comparison as well as the ORDER BY.
 - The schema is the single pre-ship baseline `0001_init.sql`, edited in place; there is no
@@ -208,4 +217,5 @@ Covers every file and seam of the asset pipeline: data::asset and its process, a
 | File | Holds | Read it when |
 |---|---|---|
 | references/key-files-and-seams.md | The full Key files & seams section (every file, route, store and client seam) | Changing or consuming any part of the asset pipeline, store, routes or browser module |
+| references/upload-validation.md | What `process_staged` checks per file type, before and after conversion, and the one known gap | Changing `identify`, `oversize`, the audio check or the world-import vet |
 | references/folder-tree-variants.md | `FolderTree` tree and dropdown variants, bound-instance rule, pick mode | Touching the asset browser's folder navigation |

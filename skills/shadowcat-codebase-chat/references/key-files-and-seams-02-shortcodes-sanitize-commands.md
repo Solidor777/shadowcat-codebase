@@ -16,8 +16,7 @@ Continues "Key files & seams" from key-files-and-seams-01-chat-module.md.
   Sanitized{segments: Vec<Segment>, image_urls: Vec<ImageSource>}` (the segments travel with the image sources it found;
   `Sanitized` and `ImageSource{url, alt}` are re-exported from `chat::mod` alongside `sanitize`),
   the content-security boundary. `!policy.markdown && !policy.html` short-
-  circuits to a single `Segment::Text` + empty `image_urls` (identical to `plain_text_content`,
-  the fail-closed baseline). Otherwise: `pulldown-cmark` renders Markdown to an HTML string (when
+  circuits to a single `Segment::Text` + empty `image_urls` (the fail-closed plain-text baseline). Otherwise: `pulldown-cmark` renders Markdown to an HTML string (when
   `markdown` is
   on; when `html` is off, cmark's raw-HTML events are DOWNGRADED to escaped `Text` events rather
   than dropped, so an author's embedded tag becomes inert display text, e.g. `<b>` → `&lt;b&gt;`,
@@ -44,7 +43,7 @@ Continues "Key files & seams" from key-files-and-seams-01-chat-module.md.
   which only inspects URLs that HAVE a scheme — and would otherwise let a smuggled tracking pixel
   fire for every recipient of a whispered/GM-only message.
 - `chat::body::compose_message(body: &str, deps: ComposeDeps<'_>, mode: ScanMode) ->
-  Result<(Vec<Segment>, Vec<sanitize::ImageSource>), ComposeError>` — the shared chunk→segment
+  Result<(Vec<Segment>, Vec<sanitize::ImageSource>, Vec<&'static str>), ComposeError>` — the shared chunk→segment
   composer BOTH `handle_send_message` (`ScanMode::Execute` — inline rolls actually roll) and
   `handle_edit_message` (`ScanMode::NoExecute` — inline rolls validate structurally only, per the
   roll-immutability invariant in references/dice-wire.md) call, extracted so a `[[doc:]]`/`[[roll:]]`/`[[asset:]]` span
@@ -64,7 +63,7 @@ Continues "Key files & seams" from key-files-and-seams-01-chat-module.md.
   catches it and authors a whispered `MessageKind::System` notice instead — see
   `build_roll_error_notice` below, never a hard `ChatError` on that path — while
   `handle_edit_message` returns it DIRECTLY as the edit's `ChatError`, since an edit's
-  rejected-intent path has no notice-authoring step to route through). The composed `image_urls` returned
+  rejected-intent path has no notice-authoring step to route through). The third element is the parts the executed inline rolls dropped (`Composer.ignored`, deduplicated across rolls by `rolls::merge_ignored`; always empty under `ScanMode::NoExecute`). The composed `image_urls` returned
   alongside `segments` is what `handle_send_message`/`handle_edit_message` pass on to
   `link_preview::enrich` to queue `InlineImage` jobs (see next section) — this is why the
   enrich-stage gate in references/link-previews.md is `policy.previews_enabled() || !image_urls.is_empty()`, not

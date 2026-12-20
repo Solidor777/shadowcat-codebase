@@ -34,19 +34,33 @@ channel's own posture.
 ## Key files & seams
 
 - `data::engine::audio` — `PlaylistEngine { tracks: Vec<PlaylistTrack>, mode: PlaylistMode,
-  channel: AudioChannel, fade_ms }`, `PlaylistMode { Sequential, Shuffle, LoopAll, Single, Simultaneous, Soundboard }`
-  (wire form is snake_case), `AudioChannel { Music, Ambience, Sfx }` (wire form is lowercase;
+  channel: AudioChannel, fade_in_ms, fade_out_ms, start_gain }` (a track's own fades override the playlist's, which
+  override the channel default: `PlaylistEngine::fades`), `PlaylistTrack { asset, name, gain, loop_, synced,
+  fade_in_ms, fade_out_ms }`, `PlaylistMode { Soundboard, Sequential, Shuffle }` (wire form is snake_case; a
+  track's `loop` flag repeats that one track in every mode; Sequential and Shuffle start over after the last
+  track; a Soundboard `Play` naming no track starts every track at once), `AudioChannel { Music, Ambience, Sfx }` (wire form is lowercase;
   `"master"`/`"ui"` are CLIENT-ONLY buses that never appear here), `AudioStateEngine { playing:
-  Vec<PlayingTrack>, shuffle_seed: u32 }`, `PlayingTrack { id, playlist: Option<Uuid>,
-  track_index: u32, asset, channel, gain, loop_, startedAt: f64, pausedAt: Option<f64> }`.
+  Vec<PlayingTrack>, finished: Vec<FinishedTrack>, shuffle_seed: u32 }`, `PlayingTrack { id, playlist: Option<Uuid>,
+  track_index: u32, asset, channel, gain, loop_, synced, fade_in_ms, fade_out_ms, startedAt: f64, pausedAt: Option<f64>,
+  session_paused, background_gain }`. `FinishedTrack { track, next }` records a sound that reached its end by the
+  server's clock (never a stopped or skipped one) so a listener who began late hears it out and then `next`;
+  capped by `MAX_FINISHED_TRACKS`, as `playing` is by `MAX_PLAYING_TRACKS`. A `synced` track keeps every
+  listener at the shared position; an unsynced one plays from its beginning for each listener.
   `PLAYLIST_DOC_TYPE = "playlist"`, `AUDIO_STATE_DOC_TYPE = "audio-state"`.
 - `data::engine::scene` — `SceneAmbience { playlist: Uuid, gain: f64 }` (`SceneEngine.ambience`),
   `Occlusion { Walls, None }`, `AudioOverlay { spatial: Option<bool>, occlusion:
   Option<Occlusion>, through_wall_gain: Option<f64> }` (`WorldSettingsEngine.audio`; every leaf
-  optional, defaults `true`/`Walls`/`0.25`).
-- `ws::protocol` — `AudioOp` (tagged `Play|Pause|Resume|Stop|StopAll|Seek|Next|Prev|TrackEnded|SetGain`),
-  `ClientMsg::AudioTransport { op }` (fire-and-forget, no `request_id`; GM-only except `TrackEnded`,
-  which any member may send),
+  optional, defaults `true`/`Walls`/`0.25`). It also carries the world's starting volume per channel
+  (`music_start_gain`/`ambience_start_gain`/`sfx_start_gain`, default `1`; read when a track is added, a
+  playlist's own `start_gain` wins) and `late_sound_wait_secs` (default `5`: how long after its trigger a
+  sound effect may become ready on a listener's browser and still play).
+- `data::engine::scene` `SceneEngine.background_audio` (`BackgroundAudioItem`: a `Sound` or a `Playlist`, each with
+  a volume) — the active scene's background list; `audio::background::sync` is the pure rule, `on_background_change`
+  and `on_world_entered` run it. Entries it starts carry `PlayingTrack.background_gain` and play on the ambience
+  channel; only those are started and stopped by the list.
+- `ws::protocol` — `AudioOp` (tagged `Play|Pause|Resume|Stop|StopAll|Seek|Next|Prev`),
+  `ClientMsg::AudioTransport { op }` (fire-and-forget, no `request_id`; every op is GM-only; no client
+  reports a track end),
   `ClientMsg::AudioListenAs { token: Option<Uuid> }`, `ServerMsg::AudioError { reason }`
   (connection-local refusal toast, never broadcast).
 - `audio::state::apply` — the PURE `AudioOp` reducer (no I/O), mirroring `combat::transition`'s
@@ -54,8 +68,13 @@ channel's own posture.
   wrapper that commits the reduced state via `apply_intent` under `WriteOrigin::AudioTransport`
   (Update only — Create/Delete of `audio-state` are `WriteOrigin::ConfigSeed`-only, seeded once
   by `world_seed`; see the guard split in `data::sqlite::apply_intent`).
-  `audio::transport::on_session_pause` keys on whether audio is HELD (paused with the pause-audio switch on) before versus after, so flipping the switch mid-pause pauses or resumes the `session_paused`-marked tracks at once and no marker outlives the pause; a hand-paused track is never resumed by it. `audio::transport::on_active_scene` swaps a scene's ambience playing-entries when
-  `world-settings.activeScene` commits (hooked from `ws::room::Room::publish`).
+  `audio::transport::on_session_pause` keys on whether audio is HELD (paused with the pause-audio switch on) before versus after, so flipping the switch mid-pause pauses or resumes the `session_paused`-marked tracks at once and no marker outlives the pause; a hand-paused track is never resumed by it. `audio::transport::on_playlist_tracks` copies an edited playlist's track volume, loop, synced and fades onto
+  the entries playing it (`state::sync_tracks`; hooked from `ws::room::Room::publish` via `playlist_track_writes`).
+  The server ends tracks itself: `ws::room`'s audio sweep (`spawn_audio_sweep`, `AUDIO_SWEEP_PERIOD`) calls
+  `transport::plan_advance`/`advance_ended`, which move every entry that has played to its end (`state::due_ids`;
+  the next track starts when the current one's fade out begins) to the next track, or remove a soundboard or lone
+  sound, and `transport::stop_all` stops everything once a world has sat empty. An entry whose asset is gone or
+  holds no length is due at once.
 - `scene::emitters`/`scene::audibility` — `token_light_emission`/`token_sound_emission` share
   ONE resolution precedence (linked-token override-or-actor, embedded-actor uncached read, raw
   token = `None`); `scene::audibility::falloff(t) = clamp(1-t²,0,1)`,
@@ -93,8 +112,9 @@ channel's own posture.
 - `@shadowcat/audio` (framework-neutral, Web-Audio-injected via `context.ts`'s `*Like`
   interfaces — no jsdom): `AudioEngine` (the per-world mixer graph: `master ← duck ← {music,
   ambience, sfx, ui}`), `TrackPlayer` (server-synced `<audio>`-element playback, drift-corrects
-  via `playbackRate` nudge before a hard `currentTime` seek), `TrackEndReporter` (shared by
-  `TrackPlayer` and `FallbackTrackPlayer`; see the track-end gotcha), `EmitterPlayer` (one per carried
+  via `playbackRate` nudge before a hard `currentTime` seek), `Fader` (fade in/out ramps), `TrackEndHold` (shared by
+  `TrackPlayer` and `FallbackTrackPlayer`; see the track-end gotcha), `FallbackTrackPlayer` (bare `<audio>`
+  elements when Web Audio is unavailable; fades degrade to hard cuts), `EmitterPlayer` (one per carried
   emitter, gain→pan→`sfx`, buffer decode shared with `OneShotPlayer.getBuffer`'s LRU cache),
   `OneShotPlayer` (decode+cache, `ONE_SHOT_CACHE_BUDGET_BYTES` = 32 MiB LRU), `DuckControllerImpl`
   (`approach`'s exponential smoothing, `DEFAULT_DUCKABLE = [music, ambience]`).
@@ -104,60 +124,10 @@ channel's own posture.
   `EMPTY_AUDIBILITY`/`EMPTY_SCENE_AUDIBILITY`, mirrors `footprints.ts`), `playlist-docs.ts`
   (re-exports + `buildPlaylistDoc`, mirrors `table-docs.ts`). `AppContext`'s only audio-flavoured
   member is `audio: AudioApi` (shell wiring).
-- **Next-track preload.** `AudioApi.preload(asset)`/`AudioEngine.preload` begins fetching an
-  anticipated next track's stream ahead of a playlist advance, so the advance itself has no
-  audible gap while the browser fetches/decodes. Bounded to exactly ONE in-flight preload element
-  at a time: a second `preload` call releases the first (`#releasePreload`, `el.pause()`); the
-  element is never connected to the mixer graph and is fetched via `el.load()`, never `el.play()`
-  — assigning `src` alone queues a source but does not itself guarantee a fetch starts (a detached
-  `<audio>` element with no other live reference may never fetch on iOS Safari without an explicit
-  `load()`). `applyState` releases the preload once its asset appears in the fresh state's
-  `playing` set (a real `TrackPlayer`/`FallbackTrackPlayer` is about to stream it) so it never sits
-  forever as an unused duplicate fetch; `dispose()` releases any unused preload. A no-op before
-  `unlock()` (nothing to preload into before a device gesture) — the caller simply re-issues it on
-  the next relevant `audio-state`/playlist change rather than this being queued.
-  `resolveNextTrackAsset(playlist, currentTrackIndex)` (`playlist-docs.ts`) resolves the asset id
-  to preload FOR preloading purposes only, never for playback decisions: `sequential`/`loop_all`
-  are deterministic from the current index alone (the latter wraps), so this client-side helper
-  resolves them directly, while `shuffle` (server-seeded RNG via `AudioStateEngine.shuffleSeed`,
-  unreproducible client-side) and `single` (never advances) both resolve `null` — preloading is
-  simply skipped for those two modes rather than guessing wrong and evicting a useful preload;
-  this client deliberately carries NO mirror of the server's shuffle draw
-  (`audio::state::apply`'s `resolve_track_index`). `WorldSession.#preloadNextTracks` is the one
-  caller: on every `audio-state` document change, it walks `AudioStateEngine.playing`, looks up
-  each entry's source `PLAYLIST_DOC_TYPE` document locally (no network round trip; a missing or
-  since-deleted playlist is skipped), and feeds `resolveNextTrackAsset`'s result into
-  `AudioEngine.preload`. Since `preload` itself holds at most one element, only the LAST playing
-  entry processed in that loop stays preloaded when several tracks play across different channels
-  at once — an accepted narrowing (typical worlds run one music track at a time), not a queue.
-- `@shadowcat/module-ducking` (`src/modules/ducking/`) — three `DuckController`/`DuckSource`
-  consumers: `keySource.ts`'s `KeySource` (held-key push-to-duck), `micVad.ts`'s `MicVadSource`
-  (an AudioWorklet-hosted energy VAD; the raw audio buffer never leaves the worklet — only a
-  boolean per frame crosses the MessagePort), and `osMonitor.ts`'s `OsMonitorSource` (the
-  browser-side client for `shadowcat audio-monitor`'s localhost WebSocket — see
-  `shadowcat-codebase-server-ops`'s `audio_monitor` bullet for the server side). **Of the three,
-  the microphone is the one source that needs secure-context members** (the browser's navigator
-  media-devices member and the audio context's worklet member, both absent on a plain-HTTP LAN
-  origin): `MicVadDeps.isAvailable` feature-checks both BEFORE any access and
-  `MicVadSource.enable` answers the distinct `"unavailable"` `MicVadDenialReason` rather than an
-  opaque permission failure; `DuckingSettings` shows its own message for it and resets the
-  checkbox. `micVad.ts` is the only file `pnpm lint:secure-context` lets name those members
-  (`shadowcat-codebase-core`). `keySource.ts`'s
-  `DuckSink` is the shape `AudioApi.duck.addSource(id)` returns. `controller.ts`'s
-  `DuckSourcesController` owns the key/OS-monitor sources for the whole world session
-  (constructed once in `register(ctx)`, outliving any one settings-panel mount) and carries a
-  `micToggle` field the real wiring sets. **The real wiring lives in `DuckingRuntime.svelte`, a
-  headless component contributed into the always-mounted `shadowcat.surface:overlay` surface —
-  never `register(ctx)` itself**, because `ModuleContext` (the framework-neutral type a module's
-  `register` receives) carries no `audio` member; `AudioApi` is reachable only through the
-  Svelte-side `AppContext` (`getAppContext()`), the same path every other `ctx.audio` consumer in
-  this codebase uses (`AudioPanel`, `StatusBar`, `PlaylistSheet`). `DuckingSettings.svelte`
-  itself only reads `audio.duck.depth`/`setDepth` at mount (a Settings-panel-local concern, safe
-  to lose on close) and calls `controller.micToggle` — the sources' actual duck-sink wiring must
-  outlive the Settings panel's mount, which is why it is NOT done inside the settings component.
-  Any future module needing a background service tied to `AppContext` rather than `ModuleContext`
-  should follow this same always-mounted-overlay pattern (mirrors `AssetPickOverlay`'s own
-  session-persistent, mostly-invisible `shadowcat.surface:overlay` contribution).
+- **Next-track preload and the ducking module** (`AudioApi.preload`/`AudioEngine.preload` holds at most one
+  preload element; `resolveNextTrackAsset` resolves only `sequential`; `@shadowcat/module-ducking`'s three
+  `DuckSource` consumers, the microphone one needing secure-context members, wired in `DuckingRuntime.svelte`):
+  full text in references/preload-and-ducking.md. Read it before touching either.
 
 ## Hard invariants
 
@@ -204,15 +174,25 @@ channel's own posture.
   `syncElementPosition` returns early on `MediaElementLike.seeking`; the next call after the seek lands
   seeks again to close the lag. It also drops the pre-seek reading, or a load as long as the jump would be
   adopted as the element's constant offset.
-- **Track end is client-observed, server-decided.** `audio::transport::handle_transport_locked`
-  silently drops a `TrackEnded` that arrives before the asset's `duration_ms` has elapsed (with no
-  stored duration, only a GM's report advances; once the playlist is deleted it stops the entry, where `Next` is
-  refused), and an element can end early by the server's clock, so one report is not
-  enough: `TrackEndReporter` repeats it from `sync` while the entry stays in `playing`, five repeats
-  at most, because every report spends the sender's `AUDIO_RATE_PER_MIN`. Until then `holds` keeps
-  `sync` from seeking or starting the ended element (a start replays the opening and ends again); a
-  seek back or an end far before the element's `duration` releases it. Do not time the repeat
-  from the element's `duration`: WebKit on Linux estimates it seconds short.
+- **The server decides a track's end; the client only holds.** No client reports an end. The sweep's
+  `advance_ended` removes or replaces the entry a moment after its length elapses (the length is
+  `AssetMeta.duration_ms`; a track of unknown length never fades out client-side and the server moves it on at once).
+  `TrackEndHold` keeps an element that played to its natural end from being started again (a start replays the opening
+  and ends again) until the entry leaves `playing`; a seek back or an end far before the element's `duration`
+  (`TRACK_END_WINDOW_SECS`) releases it. Do not time the hold from the element's `duration`: WebKit on Linux
+  estimates it seconds short.
+- **Late listeners hear from the state, not from a replay.** A synced entry plays a late joiner from the shared
+  position; an unsynced one plays from its beginning; a `finished` entry is heard out and followed by its `next`.
+  `AudioEngine` waits for an asset's loudness correction (`LoudnessSource`, `forgetLoudness(asset)` drops a
+  stale one) before starting a sound, and a sound effect that is ready later than `lateSoundWaitSecs` after its
+  trigger is not played (`DEFAULT_LATE_SOUND_WAIT_SECS`).
+- **Volume layers.** Per device: `AudioApi.channels` (`master`/`music`/`ambience`/`sfx`/`ui`, each gain + mute,
+  every channel starting at `DEFAULT_CHANNEL_GAIN` = 0.5 until the user sets one) and `AudioApi.sounds`
+  (`SoundPreference`: the user's own volume and mute per asset). The `SoundVolume` control in `@shadowcat/ui-kit`
+  is the one slider and mute button per sound: a user who may edit the sound's default volume (`soundDefault`)
+  changes it for everyone, anyone else changes only their own volume; mute toggles the device's own mute and keeps
+  the volume. `OneShotOptions.preview` ignores the user's own per-sound mute (their volume, a muted channel and a
+  muted master still apply); `OneShotOptions.recent` adds the sound to `AudioApi.recent`.
 
 ## Pointers
 

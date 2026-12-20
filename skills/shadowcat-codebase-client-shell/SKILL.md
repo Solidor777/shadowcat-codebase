@@ -31,7 +31,9 @@ plain-routed, not contributions. i18n is a framework-neutral core with a thin Sv
 - `ModuleRegistry`; `ServiceRegistry`; a `singleton`-cardinality `provides` collision is resolved
   by graceful demotion + explicit `ContractProvide.priority` (see `shadowcat-codebase-module-toolchain`),
   not an abort. `reconcileTopology(...)` is a separate, warn-only comparison of the client's own
-  resolved `provides`/`requires` against the server-broadcast topology. Contract schemas:
+  resolved `provides`/`requires` against the server-broadcast topology; an EMPTY server list means the
+  server publishes no topology, so it returns without warning (it is never read as "every module is
+  absent"). Contract schemas:
   `ContractProvideSchema`.
 - `<Surface>` is the host that renders contributions for a
   surface id; `AppContext`, `setAppContext`/`getAppContext`, `__APP_CONTEXT_KEY__`.
@@ -79,7 +81,10 @@ plain-routed, not contributions. i18n is a framework-neutral core with a thin Sv
   reactively (`createSubscriber` + `subscribe()` — a plain store read inside `$derived`/`$effect`
   registers no dependency, and panels mount during `#onWelcome` BEFORE the resync stream
   populates the store) and EDIT with real-OCC stored pre-images only
-  [[contribution-seed-reactive-before-resync]].
+  [[contribution-seed-reactive-before-resync]]. The builders for those documents (`buildWorldSettingsDoc`,
+  `buildFactionRegistryDoc`, `buildChatSettingsDoc` and the rest of `__fixtures__/config-docs`) are
+  test-only: a test stands one in by importing it from `@shadowcat/core/test`, which `@shadowcat/core`
+  does not re-export.
 
 ## Gotchas
 

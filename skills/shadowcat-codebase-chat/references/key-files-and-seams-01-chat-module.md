@@ -41,8 +41,8 @@ Part of the shadowcat-codebase-chat skill; read it when editing the chat module 
     recipients; the client fails closed at RENDER time (`module-chat-card` only makes it a
     clickable sheet-open link when the target resolves against the viewer's own `ctx.documents`,
     else an inert span), mirroring the actor-name-header link's own presence-gate pattern.
-  - `plain_text_content(raw) -> Vec<Segment>` — the fail-closed plain-text producer, wraps raw input verbatim as one
-    `Segment::Text` (no sanitization yet; the client renders it as a text node, never
+  - `plain_text_content(raw) -> Vec<Segment>` — `#[cfg(test)]` only (production composes bodies through `body::compose_message`); the fail-closed plain-text baseline, wraps raw input verbatim as one
+    `Segment::Text` (no sanitization; the client renders it as a text node, never
     `innerHTML`, so embedded markup is inert).
   - `chat::search_text::segments_search_text(segments: &[Segment]) -> String` — the ONE
     reader-facing text extraction over a `Segment` list, shared by every caller that needs plain

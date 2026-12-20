@@ -10,8 +10,12 @@ Continues "Key files & seams" from key-files-and-seams-01-room-and-rate-limiter.
   `id` (the render layer's `oneshot:<id>` node key). Denial is a SILENT drop, exactly like
   `ScenePing` — see `shadowcat-codebase-vfx` for the full subsystem and the `/fx` chat
   command, which shares `ws::vfx`'s validation/authz verbatim.
-- `ws::conn` — per-connection loop + egress; `ws::time` — server time source +
-  client offset calibration (exists before its consumer).
+- `ws::conn` — per-connection loop + egress; `ws::time` — `now_millis`, the server
+  time source (`Welcome.server_time`, `TimePong.server_t`, event timestamps). `WsClient` calibrates
+  `serverOffsetMs` (`serverNow()`): `Welcome` sets a first estimate, then a `time_ping` (sent after every
+  completed resync and on every server `Ping`) is answered by `Egress::TimePong`, and the `time_pong`
+  handler refines the offset with the round-trip midpoint, dropping a sample whose round trip is over
+  twice the best one seen on this connection.
   `send_room_event` (takes `room: &Room` alongside `repo`/`ctx`) is the single dispatch point
   every broadcast frame reaches — live delivery (`egress_loop`'s seq-carrying arm) and `replay()`
   (`Room::resync_range`-driven, serving `Egress::Resync` and the lag-driven auto-resync branch)
@@ -110,9 +114,19 @@ Continues "Key files & seams" from key-files-and-seams-01-room-and-rate-limiter.
   re-checked on a live socket. **INVARIANT: user deletion revokes sessions INSIDE its delete
   transaction** (`json_extract(data, '$.data.user.id')` on `tower_sessions` — no user_id column):
   `AuthUser` trusts the session record without re-reading `users`, so a surviving row would keep a
-  deleted account fully authenticated until cookie expiry. Client side: `WsClient` treats
-  `evicted` as terminal (`stop()` — no reconnect) and surfaces `onEvicted`, which the shell routes
-  to `leaveWorld()`.
+  deleted account fully authenticated until cookie expiry. **A role revoked mid-connection also ends the
+  connection by count, not only by frame:** `Room::eviction_epoch` (a per-user count plus the all-user
+  count) is read before `ctx`, `handle_socket` ends the connection when it differs, and every received
+  frame re-checks it, so a dropped or not-yet-sent `Evicted` frame still cannot leave the old role in
+  use (`Room::revoke(user, reason)` raises the count and broadcasts the frame; `RoomRegistry::evict_member`
+  carries an `EvictionReason`, `RoleChanged` or `Removed`, which `Evicted.reason` forwards).
+  **Inbound frames:** a `read_ahead` task reads the socket into a queue bounded by
+  `INBOUND_QUEUE_BYTES` (one maximum-size message); the receive loop handles the queued frames in order,
+  and when the send loop ends first, reading stops while the frames already queued are still handled.
+  Client side: `WsClient` treats
+  `evicted` as terminal (`stop()` — no reconnect) and surfaces `onEvicted(reason)`, which the shell routes
+  to `leaveWorld()`, or for `role_changed` to a replacement session after `onIntentsLost` reports
+  what the old one could not carry.
 - `WsClient` — client WS connection + resync. **Welcome watchdog +
   connection-generation guard, against a silent hang at startup:** `open()` arms a `welcomeTimeoutMs`
   watchdog (default 10s, `opts.welcomeTimeoutMs`) once `opts.connect` resolves; an open-but-

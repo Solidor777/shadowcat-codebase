@@ -28,37 +28,25 @@ The per-file map of ws, http, auth and the client store: Room and move execution
   an intent id; the server confirmation reconciles; divergence rolls back to `DocumentStore`.
   `appliedSeq` is identical across the two so the derived watermark holds
   [[render-from-optimistic-view]].
-- **`OptimisticClient.applyCommand`'s self-authored confirm is a blind FIFO removal of the
-  oldest entry in `OptimisticClient.pending` — it does NOT match the incoming command against the
-  intent it actually confirms.** This is intentional (`ws::room::Room::publish`'s own doc: "the
-  broadcast `Event` carries `intent_id: None`; an originator confirms its own write by receiving
-  this echo"), and it is SOUND only because `Room::publish` serializes every submitted intent one
-  at a time under `publish_guard` — each intent's `Reject` (sent via this connection's own
-  `egress_loop::erx`) or successful commit (broadcast on `Room.tx`) is fully resolved before the
-  NEXT intent's `publish()` call even starts, so responses arrive in the SAME order the intents
-  were submitted. **`egress_loop`'s `tokio::select!` is `biased;` with `egress_loop::erx`'s
-  receive arm listed ahead of the room-broadcast arm, for exactly this reason** — an unbiased
-  `select!` gives NO ordering guarantee between two independently-scheduled channels
-  (`egress_loop::erx`, this connection's direct replies, vs `egress_loop::rx`, the room broadcast),
-  so it could deliver a LATER intent's broadcast confirmation before an EARLIER intent's `Reject`,
-  even though the server processed them strictly in order. **The graceful-shutdown arm
-  (`egress_loop`'s `shutdown.changed()` arm) is listed FIRST of all, ahead of even `egress_loop::
-  erx`** — a sustained broadcast/intent stream keeps both `egress_loop::erx` and `egress_loop::rx`
-  ready on nearly every poll, and an ordering after them would let that traffic defer this
-  connection's close indefinitely once shutdown has been requested; putting it first does not
-  disturb the erx-before-rx ordering guarantee above, since shutdown firing means the loop exits
-  before either of those arms would matter again. **A
-  single such inversion — or any self-authored intent that receives
-  NEITHER a matching `Event` NOR a `Reject` at all — permanently misaligns every later
-  self-authored confirm for the rest of the connection's lifetime**: the removal always finds
-  something to take, so it silently confirms whatever pending entry happens to be oldest,
-  cascading a one-slot-per-slot drift with no error, no resync, and no visible symptom until a
-  stale prediction (e.g. an old position) outlives the confirmed value that should have
-  superseded it. `OptimisticClient.reject` removes by `intentId` (not position) and is safe on its
-  own, but cannot repair an ALREADY-misaligned queue: a failed lookup there is documented as "a
-  correlation/reconnect mismatch... nothing to roll back" — this is also the shape a lost/ignored
-  response takes. Any future confirm-matching change to `OptimisticClient` must preserve this
-  ordering invariant, not merely the removal mechanism.
+- **`OptimisticClient.applyCommand` confirms a self-authored intent BY ID.** `Room::publish_intent` (the
+  call `ws::conn`'s `Intent` arm makes) stores the intent id on `StoredCommand.intent_id`;
+  `send_filtered_event` puts it on `ServerMsg::Event.intent_id` for the AUTHOR only (every other
+  recipient gets `None`); `WsClient` passes it to `OptimisticClient.applyCommand(cmd, intentId)`,
+  which removes only the pending entry with that id. `None` (another author's event, or a write that
+  came through `Room::publish`, such as an HTTP route, which carries no intent id) removes nothing,
+  and so does an id that is no longer pending. `OptimisticClient.reject` also removes by `intentId`.
+  A lost or reordered response therefore cannot shift any later confirm. An intent that gets neither
+  an `Event` nor a `Reject` stays pending until the connection drops: `WorldSession`'s
+  `onDisconnected` handler records the intents already sent on the closed transport, and after the
+  resync `#undoLostIntents` rejects those still pending and reports them through
+  `onIntentsLost(false)`. When `role_changed` swaps in a new session, the old one reports its offline-queued
+  changes as `onIntentsLost(false)` and its sent-but-unconfirmed ones as `onIntentsLost(true)`
+  (the server may have saved them). Any change to confirm matching keeps that id match.
+- **`egress_loop`'s `tokio::select!` is `biased;`**: the graceful-shutdown arm (`shutdown.changed()`)
+  is first and the heartbeat second, so a busy room cannot defer a close or dead-peer detection; then
+  `egress_loop::erx` (this connection's direct replies, including `Reject`) ahead of
+  `egress_loop::rx` (the room broadcast), so an earlier intent's `Reject` reaches the client before a
+  later intent's `Event` and the client rolls back in the order the server decided.
 - **Socket-buffer backpressure is non-portable** — `SO_SNDBUF`/`SO_RCVBUF` are advisory; test the
   generic egress sink with a credit-gated `Sink`, not real-socket TCP backpressure
   [[socket-buffer-backpressure-nonportable]].
@@ -87,6 +75,7 @@ Per-feature traps: egress test harnesses, malformed Intent frames, Hello and sna
 
 ## Pointers
 
+- A server operation never depends on an open tab: see the invariant in `shadowcat-codebase-core` and `http::detach::run_mutations_to_completion`.
 - **Generated API** — `/api/rust/shadowcat/ws/`, `/api/rust/shadowcat/http/`,
   `/api/rust/shadowcat/auth/` (rustdoc, private items included),
   `/api/ts/modules/_shadowcat_core.html` (TypeDoc — the client `store` module). Produce with

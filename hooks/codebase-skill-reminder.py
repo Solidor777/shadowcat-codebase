@@ -25,7 +25,7 @@ SUBSYSTEMS = [
     ("portmap",              [r"src/server/src/portmap/", r"src/server/src/http/port_forward\.rs"]),
     ("tls",                  [r"src/server/src/http/assets/permits"]),
     ("server-ops",           [r"src/server/src/backup/", r"src/server/src/trash\.rs", r"src/server/src/http/(backups|trash)\.rs", r"src/server/src/main\.rs", r"src/server/src/config\.rs", r"src/server/src/db\.rs", r"src/server/src/backup\.rs", r"src/server/tests/backup_cli\.rs", r"src/server/src/audio_monitor/"]),
-    ("assets",               [r"src/modules/asset-browser/", r"src/server/src/data/asset(\.rs|/)", r"src/server/src/data/sqlite/assets\.rs", r"src/server/src/data/engine/asset_folder\.rs", r"src/server/src/http/assets(\.rs|/)", r"src/client/core/src/asset[-a-z]*\.ts"]),
+    ("assets",               [r"src/modules/asset-browser/", r"src/server/src/data/asset(\.rs|/)", r"src/server/src/data/sqlite/assets\.rs", r"src/server/src/data/engine/asset_folder\.rs", r"src/server/src/http/assets(\.rs|/)", r"src/server/src/http/world_bundle", r"src/client/core/src/asset[-a-z]*\.ts"]),
     ("combat",               [r"src/server/src/data/engine/combat", r"src/server/src/combat/", r"src/modules/combat-tracker/"]),
     ("tables-notes",         [r"src/server/src/data/engine/table\.rs", r"src/server/src/data/engine/table/", r"src/server/src/tables/", r"src/client/core/src/table-docs\.ts", r"src/server/src/data/engine/note\.rs", r"src/server/src/data/engine/note/", r"src/server/src/data/sqlite/notes\.rs", r"src/server/src/data/sqlite/tables\.rs", r"src/server/src/data/engine/table_folder\.rs", r"src/server/src/notes/", r"src/client/core/src/note-docs\.ts", r"src/modules/notes/", r"src/modules/tables/"]),
     ("sandbox",              [r"src/server/src/sandbox/", r"examples/validator-rust/", r"src/server/tests/sandbox\.rs"]),
@@ -41,6 +41,13 @@ SUBSYSTEMS = [
     ("performance",          [r"src/client/core/src/performance\.ts", r"src/client/ui-kit/src/performance\.svelte\.ts", r"src/modules/settings/src/PerformanceEditor", r"src/modules/statusbar/src/PerfStats"]),
     ("dice-3d",               [r"src/modules/dice-3d/", r"src/client/ui-kit/src/dice3dInteraction"]),
     ("client-shell",         [r"src/modules/entry/", r"src/modules/core-ui/", r"src/modules/topbar/", r"src/modules/statusbar/", r"src/modules/settings/", r"src/modules/game-settings/", r"src/modules/onboarding/", r"src/client/shell/", r"src/client/ui-kit/", r"src/client/core/src/(contributions|index)(\.test)?\.ts$", r"src/client/core/src/(tour|dnd|keybindings|base-path)\.ts"]),
+]
+
+
+# Paths that belong to a second skill as well: the first-match `SUBSYSTEMS` skill is always
+# reminded, and each skill listed here is reminded too when its pattern matches.
+ALSO_SUBSYSTEMS = [
+    ("sheets", [r"src/modules/sheet-playlist/"]),
 ]
 
 
@@ -64,13 +71,24 @@ def main():
             break
     if sub is None:
         return
+    subs = [sub] + [s for s, pats in ALSO_SUBSYSTEMS
+                    if s != sub and any(re.search(p.lower(), path) for p in pats)]
+    msgs = [m for m in (_reminder(session, s) for s in subs) if m]
+    if not msgs:
+        return
+    print(json.dumps({"hookSpecificOutput": {
+        "hookEventName": "PreToolUse", "additionalContext": "\n".join(msgs)}}))
+
+
+def _reminder(session, sub):
+    """The reminder text for one subsystem, or None when this session already saw it."""
     # Per-(session, subsystem) dedup via marker file; fire once per subsystem per session.
     try:
         mdir = os.path.join(tempfile.gettempdir(), "shadowcat-skill-markers")
         os.makedirs(mdir, exist_ok=True)
         marker = os.path.join(mdir, "%s-%s.seen" % (re.sub(r"[^A-Za-z0-9_.-]", "_", session), sub))
         if os.path.exists(marker):
-            return
+            return None
         with open(marker, "w") as f:
             f.write("1")
     except Exception:
@@ -79,14 +97,12 @@ def main():
     # A consuming repo reaches these skills through the `shadowcat-codebase` plugin, where the
     # listing shows them prefixed (`shadowcat-codebase:shadowcat-codebase-core`). Naming only the
     # bare id would read as "skill unavailable" on what is just a prefix difference.
-    msg = ("You are editing the %s subsystem. Consider invoking the `%s` skill "
-           "(plus `shadowcat-codebase-core`) for invariants and pointers before changing it. "
-           "In a repo that consumes these skills through the `shadowcat-codebase` plugin they are "
-           "listed under a plugin prefix (`shadowcat-codebase:%s`) — take the exact name from the "
-           "skill listing before concluding the skill is unavailable."
-           % (sub, skill, skill))
-    print(json.dumps({"hookSpecificOutput": {
-        "hookEventName": "PreToolUse", "additionalContext": msg}}))
+    return ("You are editing the %s subsystem. Consider invoking the `%s` skill "
+            "(plus `shadowcat-codebase-core`) for invariants and pointers before changing it. "
+            "In a repo that consumes these skills through the `shadowcat-codebase` plugin they are "
+            "listed under a plugin prefix (`shadowcat-codebase:%s`) — take the exact name from the "
+            "skill listing before concluding the skill is unavailable."
+            % (sub, skill, skill))
 
 
 if __name__ == "__main__":

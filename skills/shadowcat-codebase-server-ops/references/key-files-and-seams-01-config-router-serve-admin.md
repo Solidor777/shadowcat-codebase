@@ -12,6 +12,9 @@ Part of the shadowcat-codebase-server-ops skill; read it when editing config and
   directory when the db has no on-disk location — see `db::database_file` below). `Cli.backup_to`/
   `restore_from: Option<String>` and `Cli.force: bool` are CLI-ONLY triggers — never on `Config`,
   never read from TOML/env (a one-shot operation is not persistent server configuration).
+  `Config.image_max_bytes: u64` (default `DEFAULT_IMAGE_MAX_BYTES`, 50 MiB; `Cli.image_max_bytes`, env
+  SHADOWCAT_IMAGE_MAX_BYTES) is the largest image file the asset pipeline accepts; see
+  `shadowcat-codebase-assets`.
 - `Config.behind_proxy` (default `false`, CLI/env-settable, never inferred) declares a reverse
   proxy fronts `bind` on the same host, making an otherwise-loopback bind internet-reachable.
   `Config::is_exposed()` is the ONE derived predicate every "is this deployment exposed"
@@ -100,8 +103,8 @@ Part of the shadowcat-codebase-server-ops skill; read it when editing config and
   `run_backup`/`run_restore` and `return Ok(())` — `SqliteRepository::connect` (the long-lived
   pool) and `http::serve_with` are structurally unreachable on that path, not just conditionally
   skipped.
-- `serve(listener, state, shutdown_fut)` (`http::serve`) is the testable core of normal server
-  startup; `http::serve_with` is the same with explicit `conn_serve::ConnLimits`. Both run
+- `http::serve_with(source, state, shutdown_fut, limits)` is the one entry of normal server
+  startup and the testable core of it; `limits` is a `conn_serve::ConnLimits` (`ConnLimits::for_config` in production). It runs
   `conn_serve::serve_router` (NOT `axum::serve`: see [[shadowcat-codebase-tls]] for why the
   serve loop is owned here) with `WsState::trigger_shutdown` as its `serve_router::on_drain` hook, which runs
   once before the connection drain for both a shutdown request and a source that ended. After
@@ -114,7 +117,7 @@ Part of the shadowcat-codebase-server-ops skill; read it when editing config and
   `serve_with` return an error so a supervisor restarts the process. See
   [[shadowcat-codebase-realtime-sync]] for the `WsState.live_connections`/`ConnectionGuard`/
   `wait_for_drain` mechanism this drains and for `egress_loop`'s own shutdown-select arm. `main`'s
-  `shutdown_signal()` is the `serve::shutdown_fut` passed in: it resolves on Ctrl+C
+  `shutdown_signal()` is the shutdown future passed to `http::serve_with`: it resolves on Ctrl+C
   (`tokio::signal::ctrl_c`) or, under a Unix build, SIGTERM (`tokio::signal::unix::SignalKind::
   terminate` — Windows has no SIGTERM, so the pending-forever future substituted there never
   resolves and the `select!` reduces to Ctrl+C alone with no extra conditional compilation at the

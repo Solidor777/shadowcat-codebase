@@ -35,7 +35,7 @@ Part of the shadowcat-codebase-dice skill; read it when editing dice::rng, spec,
   `Min`/`Max` are variadic and admit any count `>= arity()` (2) — `FnName::accepts_arg_count(count)`
   is the ONE admissibility check `dice::notation::parser::P::fn_call` applies at parse time
   (`Expr::Call` itself carries no arity guarantee once constructed), so a fixed-arity/variadic
-  decision made on `FnName` is never re-decided at the call site.
+  decision made on `FnName` is never re-decided at the call site. `Round` takes a half away from zero (`round(-3.5)` is -4).
   `ConstTerm{value: i32, label: Option<String>}` mirrors `DiceGroup`'s label field onto a bare
   constant — the parser's label-consumption (`take_label()`) applies to EITHER atomic factor
   (a `DiceGroup` or a `Const`), not only dice groups; a labeled constant is Total/Sum-mode
@@ -73,7 +73,7 @@ Part of the shadowcat-codebase-dice skill; read it when editing dice::rng, spec,
   so `compare_labels` can detect an unordered (symbolic) label — this can NOT be inferred from
   `value` alone, since a genuine ordered value of `0` is indistinguishable from an unordered die's
   derived-`0` fallback. `RollOutcome`'s final shape: `total: i64`, `records`, `successes:
-  Option<i32>`, `pass: Option<bool>`, `margin: Option<i64>`, `tier_label: Option<String>`, `tier_value: Option<i32>`, `crit_successes: i32`,
+  Option<i32>`, `pass: Option<bool>`, `margin: Option<i64>`, `target: Option<i64>` (the reference `margin` is measured against: Total's `difficulty`, SuccessCount's `required_successes`, `None` without one; set by `evaluate_total`/`evaluate_success`; `#[serde(default)]` so a stored roll without the key reads `None`), `tier_label: Option<String>`, `tier_value: Option<i32>`, `crit_successes: i32`,
   `crit_fails: i32`, `positive_counter: i32`, `negative_counter: i32`, `symbol_counts:
   BTreeMap<Symbol, i32>` (per-symbol tallies over KEPT dice, computed UNCONDITIONALLY
   inside `evaluate_success`'s per-die loop regardless of which `SuccessRule` variant is active;
@@ -101,7 +101,6 @@ Part of the shadowcat-codebase-dice skill; read it when editing dice::rng, spec,
   (`resolve_group`'s main per-die map, the Standard-explode push, `push_extra`), so a roll and
   its `dice::recalc::rederive` re-roll are covered by the same sites. Its client consumer is
   the 3D dice overlay's physical-shape mapping — see `shadowcat-codebase-dice-3d`.
-  `RollResult`.
 - `dice::eval::groups` — `resolve_group(group, group_index, naturals, rng, raws)
   -> Vec<DieRecord>`: the per-group pipeline (reroll → explode → keep/drop, in modifier-Vec
   order). `face_value_and_symbols(kind, natural) -> (i32, Vec<Symbol>)` derives a die's

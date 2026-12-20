@@ -115,7 +115,7 @@ Part of the shadowcat-codebase-scene-rendering skill; read it before changing th
   NOT scope what `compute_derived`'s `"vision"` arm computes overall: that arm always returns EVERY
   level's polygons/lit-cells in one payload, each group individually tagged with its own `level`
   (the multi-scope pattern `"footprints"`/`"audibility"` also use). The display-time restriction to
-  one floor happens on the CLIENT: `RenderEngine.toVisibility`/`toLighting` filter the
+  one floor happens on the CLIENT: `RenderEngine.toVisibility` and `parseLightingPayload` (the `lighting-payload` module) filter the
   `polygons`/`lit` groups on `(g.scene === activeScene && (g.level ?? "") === (viewedLevel ?? ""))`
   before building the fog/lighting mask, `""` being the ground/level-less-scene spelling both sides
   use. Level-less scenes and an absent `level` leave `enrich_vision_explored`'s own scoping

@@ -69,7 +69,7 @@ Covers every file and seam of the document model and redaction layer: the `Docum
 - **The `/base` egress is decided at ONE site, `own_overrides`, by THREE rules.** Read references/hard-invariants-detail-01-filter-gm-role-base.md (the `/base` bullet) before changing `Document.base` egress.
 - **Tier-2 validates the `system` band's SHAPE only, never values — it EXTENDS the three-band
   document shape, it does not replace it.** `engine`-band validation
-  (`validate_engine`/`validate_engine_tree`) remains the separate REAL semantic
+  (`normalize_engine_opt` under the recursive `validate_engine_tree`; `validate_engine` is its test-only discard-the-output spelling) remains the separate REAL semantic
   ingress gate for every `ENGINE_DOC_TYPES` entry (see the `engine ingress validation` invariant
   above); tier-2 is the `system`-band's analogous but strictly structural enforcement floor. The
   declarable `Schema` type-tree grammar (`type`/`properties`/`required`/`items`/
@@ -117,7 +117,7 @@ Covers every file and seam of the document model and redaction layer: the `Docum
   via two independent mechanisms.** A tx-scoped DB existence check alone is sufficient for
   cross-call races (serialized by the single-writer pool) but NOT for two same-doc_type Creates
   inside one `apply_intent` batch, since the validation pass validates every op before the apply pass inserts any of
-  them — both same-batch DB reads see an empty table. The in-memory `apply_intent::claimed_singletons` HashSet
+  them — both same-batch DB reads see an empty table. The in-memory `apply_correlated_intent::claimed_singletons` HashSet
   closes that second gap; do not remove either mechanism assuming the other already covers it.
 - **Check-then-act across two queries needs one transaction** — TOCTOU-racy even at
   `max_connections(1)` [[two-query-guard-needs-tx]].

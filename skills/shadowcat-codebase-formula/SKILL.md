@@ -34,12 +34,13 @@ which no prose can do.
   `src/client/formula/src/__fixtures__/conformance.json` is read by `conformance.test.ts` here and
   by `formula::tests::conformance` on the server; every case asserts value-or-error INCLUDING the
   `detail` string. A grammar or wording change lands in the corpus first, then in both
-  implementations — a change to one side alone fails the other's suite. `round` ties toward +∞ on
-  both sides (`formula::evaluate::js_round`, never `f64::round`; the corpus pins
-  `round(0.49999999999999994) = 0`, which the naive floor-of-x-plus-one-half model of JavaScript rounding gets wrong);
-  source length is counted in UTF-16 code units on both sides. The TS side runs on a real JS
-  engine, so when reasoning about what JavaScript rounding "should" return disagrees with the corpus, the
-  corpus is right — add the case, never argue from an engine model.
+  implementations — a change to one side alone fails the other's suite. `round` takes a half away from
+  zero on both sides (`formula::evaluate::round_half_away` and the client's `roundHalfAway`, never
+  the JavaScript built-in, which ties toward +∞; the corpus pins `round(0.49999999999999994) = 0`, which a
+  floor-of-x-plus-one-half model gets wrong, so both round the magnitude);
+  source length is counted in UTF-16 code units on both sides. When reasoning about what a rounding
+  function "should" return disagrees with the corpus, the corpus is right — add the case, never
+  argue from an engine model.
 
 - **Error-value-only, fail-closed.** No function in this package throws on ANY input, and
   arithmetic never leaks `NaN`/`Infinity` — both become a `FormulaError` via `finite`. A consumer

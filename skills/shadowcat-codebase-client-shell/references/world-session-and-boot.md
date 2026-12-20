@@ -38,7 +38,7 @@ Part of shadowcat-codebase-client-shell: moveRequest/onMoveStream, shared ruler,
   **filters `stream.scene` against the active scene** (`this.#optimistic.query("scene")[0]?.id`)
   before forwarding — a room-wide `MoveStream` broadcast for a DIFFERENT scene must not animate a
   token or feed a fog sweep in the one currently rendered (cross-scene leak/flicker guard, mirrors
-  the existing `toVisibility`/`toLighting` active-scene filter). On a match, calls
+  the existing `toVisibility`/`parseLightingPayload` active-scene filter). On a match, calls
   `sceneInteraction.animateSamples(tokenId, samples, durationMs, startServerMs, () => ws.serverNow(), moverVision)`, which
   forwards through `RenderEngine` to `TokenView`/`TokenAnimator` (position tween) and, when
   `moverVision` is present (mover only), the engine's `visionSweeps` fog-sweep playback (see

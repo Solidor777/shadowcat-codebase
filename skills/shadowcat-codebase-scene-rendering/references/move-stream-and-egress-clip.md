@@ -89,7 +89,7 @@ Part of the shadowcat-codebase-scene-rendering skill; read it before changing sc
   under its original `token_id` (the client overwrites playback keyed by `token_id`, not
   `request_id`; `request_id` is preserved unchanged and only proves the re-emit is A's own
   original frame) — to this connection only, a re-emit being a glow-only frame when only the
-  glow reaches (`egress_reemit_yields_a_glow_only_frame_when_only_the_glow_reaches`); a
+  glow reaches (`timed_egress_reemit_yields_a_glow_only_frame_when_only_the_glow_reaches`); a
   zero-progress move (never registered in `Room::scene_streams`) cannot populate a usable
   timeline and is excluded from triggering this path. `MoveError` stays
   mover-only via `handle_socket::etx`, generic (no path/vision geometry disclosed).
@@ -124,7 +124,7 @@ Part of the shadowcat-codebase-scene-rendering skill; read it before changing sc
   over `Timed` (`VisionSample`, `LightSample`, `PosSample`) — one selection rule,
   fixture-pinned. The own-move re-emit (`Room::concurrent_streams` → `clip_move_stream`)
   re-admits the light timeline through the identical path, pinned by
-  `egress_reemit_re_admits_the_concurrent_streams_light_timeline`.
+  `timed_egress_reemit_re_admits_the_concurrent_streams_light_timeline`.
   A recipient the glow alone reaches gets the GLOW-ONLY frame (see the `ws::conn` bullet).
   Within an admitted timeline the polygons are NOT clipped to the recipient's sight — the client
   intersects them with its own fog — and the glow geometry outside it (which also implies the
