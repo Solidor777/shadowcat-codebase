@@ -153,7 +153,8 @@ Part of the shadowcat-codebase-assets skill; read it when changing or consuming 
   is the selection rule both views share. Favourites (`getFavorites` / `toggleFavorite`, re-read
   before each flip) are per user and live under `ui_state.modules['asset-browser']`, the module
   settings namespace; `toggleFavorite` calls are serialized through one promise chain so two quick flips
-  cannot drop one. `FilterState.favoritesOnly` makes `AssetBrowser`'s `reload` fetch only the
+  cannot drop one. The tab tool for personal preferences calls the same `toggleFavorite` and `setViewMode`, and
+  `onChoiceChange` tells an open browser. `FilterState.favoritesOnly` makes `AssetBrowser`'s `reload` fetch only the
   favourites: `queryFavoriteAssets` sends the favourite ids through `AssetQuery.ids` in chunks of
   `MAX_QUERY_IDS` and merges the pages in the server's order, so that listing has no cursor and
   toggling a favourite does not refetch. `loadMore` restores its cursor when its page fails. `UploadQueue` takes a third

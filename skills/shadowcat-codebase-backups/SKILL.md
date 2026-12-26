@@ -53,6 +53,9 @@ Read references/key-files-and-seams.md before editing any of these.
 - A version that lies only in a checkpoint has no files of its own: `update` creates them,
   `delete` answers `NotFound`. Renaming or tagging what the server made keeps it for good.
 - A part of a server backup cannot be deleted from a world.
+- Port forwarding is for an admin signed in with a password (`is_admin_in_person`): a key neither
+  saves, sees nor restores it. A tool call hands a route `Caller` with `agent: None`, so a rule that
+  refuses keys must also ask `current_call`.
 - A settings restore also switches modules (leaving out one that cannot be enabled here) and may
   change port forwarding; `RestoreReport::left_out` names what it did not put back.
 - A large restore is written as several commands (`RESTORE_COMMAND_BYTES`).

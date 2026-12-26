@@ -9,7 +9,8 @@ Part of the shadowcat-codebase-documents-permissions skill; read it before touch
   never sent to a client. The wire is `undo_change`, `undo_result`, `undo_error`.
 - `Room::put_back` (`ws::room::undo`) puts back only what the change touched, in one write under
   `WriteOrigin::Undo`, logged with its own record; redo is the undo of the undo. Everyone, a GM
-  too, undoes only their own change.
+  too, undoes only their own change. `StoredCommand.by_program` marks a write made with the
+  person's key: an undo that takes such work away warns as it does for another person's.
 - **Rights are the plan's own.** `WriteOrigin::Undo` skips the per-operation capability gates
   (`skips_capability_gates`); `Room::put_back` checks only what `Plan` lists in `needs` (a move asks
   `may_move`). What the server changed for the person goes back without their right while nobody else
