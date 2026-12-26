@@ -35,7 +35,8 @@ Covers every key file and seam of the panel manager: the layout reducer, engine 
 - **Keep-mounted panels**: hide via CSS/adoption, never `{#if}` — panel state and seed
   `$effects` must survive dock/float/minimize/compact transitions.
 - **Late registrations must not reset a saved layout** — placement resolves against the
-  retained pre-prune `source`, not `defaultPlacement` [[contribution-seed-reactive-before-resync]]-adjacent boot-order hazard.
+  retained pre-prune `source`, not `defaultPlacement`; a rebuilt group takes its saved place and
+  share (`placeFromPersistedLocation`), whatever order panels register in [[contribution-seed-reactive-before-resync]]-adjacent boot-order hazard.
 - **`gmOnly` is client-advisory** — server remains sole authority over panel data.
 - **Async engine callbacks need object identity, not just id-key guards** — a panel recreated
   mid-flight (float transition) invalidates key-equality staleness checks
