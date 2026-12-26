@@ -159,6 +159,9 @@ Covers the client Zod mirror (`chat-docs`), the chat/chat-composer/chat-card mod
 | references/audiences-secrets-flavor-and-extensions.md | Audience commands and revision, secret spans, roll flavor, fragment links, `system` payload and card extensions, composer history, bubbles, present-note | touching any of those |
 | references/emote-relay-and-composer-controls.md | Emote relay limits, `EmoteOverTokenPreference`, composer layout choice and arrow group, roll-mode helpers | Touching emotes or the composer's controls |
 
+- **A message is new for `NEW_MESSAGE_MS`** by server time (bubbles and 3D dice share the rule),
+  and a client's `updated_at` does not move when a message is updated.
+
 ## Pointers
 
 - **Generated API** — `/api/rust/shadowcat/chat/` (rustdoc, private items included — the

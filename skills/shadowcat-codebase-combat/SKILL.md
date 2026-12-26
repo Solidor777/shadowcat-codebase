@@ -29,7 +29,7 @@ never `embedded`); resource-registry is a singleton config doc the engine ships 
 resources like movement are data, not built in); effect carries a typed `engine` band (activation,
 transfer, clock-bound duration/lifecycle) so expiry is server-driven rather than system-only;
 combat-history is a GM-only child document recording turn-boundary snapshots for rewind/
-fast-forward. On top of the document layer, a fixed set of ten combat intents dispatch through
+fast-forward. On top of the document layer, a fixed set of twelve combat intents dispatch through
 one server-owned pipeline (`combat::handle_combat_intent`) that loads a snapshot, authorizes,
 resolves a pure transition into one command's ops, and commits it under a wire-unconstructible
 `WriteOrigin`. The move executor (`Room::execute_move`, owned by `shadowcat-codebase-scene-rendering`)
@@ -140,12 +140,12 @@ The per-file map of the combat family: types and chain resolver, snapshot, trans
   scene a same-batch `Update`/`Delete` genuinely frees (a true→false transition, or an active
   combat moving off the scene, via `merged_combat_engine`, the in-memory field-change replay that
   drives this decision ahead of the real `validate_engine_tree` merge). It then walks `ops` once
-  more, consulting and mutating ONE `apply_correlated_intent::scene_owner` map (`HashMap<scene, combat_id>`, lazily seeded
+  more, consulting and mutating ONE `apply_intent_write::scene_owner` map (`HashMap<scene, combat_id>`, lazily seeded
   per scene by `SqliteRepository::ensure_scene_owner_seeded`/`SqliteRepository::
   active_combat_owner` — a scene already named by that pre-scan's freed set is deliberately left
   unseeded, so an earlier same-batch claim on it validates against the state the batch will
   actually leave, not a stale DB row a later op is about to invalidate): a claim (Create or Update
-  making some combat `active: true` on a scene) succeeds when `apply_correlated_intent::scene_owner` carries no entry for
+  making some combat `active: true` on a scene) succeeds when `apply_intent_write::scene_owner` carries no entry for
   that scene, or already maps it to that combat's own id; a release removes the entry only when it
   still maps to that SAME combat's id. This closes the
   deactivate-then-reactivate-different-combat same-scene batch shape (pinned by
@@ -169,6 +169,14 @@ The per-file map of the combat family: types and chain resolver, snapshot, trans
   member. Read references/defeated-groups-effects-and-pause.md before touching groups, `defeated`,
   effect-origin display or the paused tracker.
 
+- **A combatant never outlives its creature.** A delete of the combatant, its token, or the
+  actor of a combatant that names no token, takes it out (an actor's linked tokens go with it; a
+  combatant on an unlinked token stays) through `combat::transition::leave` (a current turn passes as on advance; with nobody
+  left there is no turn and the combat is not running). Remove in the tracker is one delete.
+- **A restarted turn fires its turn-end again**: where a turn starts, that combatant's turn-end key
+  of the round is taken out and its turn-start key stays; only a turn set by hand takes out every
+  turn-start and turn-end key of the round (`Room::fire_turn_round_triggers`). And `history::order_after` alone decides the order on rewind and replay.
+
 ## Gotchas
 
 Per-feature traps: rewind validation, the pure-transition test harness, array pointer writes, diagonal costs, world-settings resets and provenance, movementResource deserialization, tagged enums, start re-resolution, and combatant hydration. Read references/gotchas.md before changing any of those.
@@ -181,7 +189,7 @@ Per-feature traps: rewind validation, the pure-transition test harness, array po
 | references/hard-invariants-detail.md | Two long Hard invariants in full: Formula text validation and the combat order list | Touching formula fields, turn order or combat membership |
 | references/gotchas.md | The "Gotchas" section | Changing rewind, transition tests, settings resets, combat serde or hydration |
 | references/defeated-groups-effects-and-pause.md | `defeated`, initiative groups and group rolls, effect origin and expiry-notice client seams, the session pause in the tracker | Touching any of those |
-| references/round-steps-and-tracker-ui.md | Ten intents, GM-only round steps, rewind-by-round and the dropped counter, history envelope bytes, Start-resumes, Delete via end, tracker header/bottom bar/row menu | Touching round steps, history retention or the tracker UI |
+| references/round-steps-and-tracker-ui.md | Twelve intents, set turn and set order, order after rewind, GM-only round steps, rewind-by-round and the dropped counter, history envelope bytes, Start-resumes, Delete via end, tracker header/bottom bar/row menu | Touching round steps, history retention or the tracker UI |
 
 ## Pointers
 

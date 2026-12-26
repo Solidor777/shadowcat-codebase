@@ -12,8 +12,8 @@ and "Contributing a guided tour" in `docs/site/guides/creating-a-module.md`.
   `ModuleActivationOutcome` per module the pass processed (`"activated"`, `"skipped-deps-unmet"`,
   `"failed"`); the same events are still logged.
 - `WorldSession` folds every pass into `moduleStatus` (`SvelteMap<string, ModuleStatusEntry>`)
-  through the single private `#reportModuleStatus`, which both `#loadExternalModules` and
-  `reconcileInstalledModules` call, and which also runs for the first-party pass. A load failure
+  through the single private `#reportModuleStatus`, which `#reconcileModules` (first load and every
+  later change) calls, and which also runs for the first-party pass. A load failure
   (`ModuleLoadResult.failed`) has no activation outcome, so its entry is keyed on the install
   FOLDER id with status `"load-failed"`; an activation problem is keyed on the registry id. A later
   clean pass deletes the entry. Each problem is also forwarded to `opts.onModuleStatus`, which the

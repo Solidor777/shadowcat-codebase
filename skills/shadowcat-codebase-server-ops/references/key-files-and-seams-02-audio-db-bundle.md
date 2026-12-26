@@ -1,4 +1,4 @@
-Part of the shadowcat-codebase-server-ops skill; read it when editing audio_monitor, the db helpers, backup and restore, the admin backup route or world_bundle. Part 02 of 02 of "Server ops: key files and seams"; the index is key-files-and-seams.md.
+Part of the shadowcat-codebase-server-ops skill; read it when editing audio_monitor, the db helpers or world_bundle. Part 02 of 02 of "Server ops: key files and seams"; the index is key-files-and-seams.md.
 
 Continues "Key files & seams" from key-files-and-seams-01-config-router-serve-admin.md.
 
@@ -65,19 +65,16 @@ Continues "Key files & seams" from key-files-and-seams-01-config-router-serve-ad
   into connect options exactly ONCE; `connect_pool_with_options(options) -> Result<SqlitePool,
   sqlx::Error>` is the SHARED single-writer pool-open bootstrap over already-parsed options
   (`SqlitePoolOptions::max_connections(1)` + a `PRAGMA foreign_keys = ON;`
-  `SqlitePoolOptions::after_connect` hook); `connect_pool(url)` is the URL-string convenience that
-  chains the two for callers with no need to share the parsed connect options with a second pool.
+  `SqlitePoolOptions::after_connect` hook); it is the only write-pool
+  bootstrap.
   The write pool keeps its single connection alive for the life of the pool: `connect_pool_with_options`
   sets the pool's idle timeout and maximum lifetime to `None`, because sqlx's defaults (10 and 30 minutes) would
   reap the connection, and an in-memory database exists only while a connection to it is open, so
   the next connection would open an empty database ("no such table"); a pool test pins both as `None`.
   Every
-  write-pool-opening call in the crate routes through `connect_pool`/`connect_pool_with_options`:
-  `data::sqlite::SqliteRepository::connect` (which then runs migrations — `connect_pool`
-  deliberately does not, since a caller opening a short-lived pool against an already-migrated
-  database, e.g. `backup::create_backup`'s `VACUUM INTO` connection, must never trigger a schema
-  migration as a side effect of backing up), `backup::create_backup`, and every ad hoc
-  test-scaffolding pool in `backup`'s own `tests` module. A second, dedicated function,
+  write-pool-opening call in the crate routes through `connect_pool_with_options`:
+  `data::sqlite::SqliteRepository::connect` (which then runs migrations — the pool
+  function deliberately does not). A second, dedicated function,
   `open_read_only_pool(options) -> Result<SqlitePool, sqlx::Error>`, opens a small
   (`max_connections(4)`) read-only pool against the SAME already-parsed connect options passed in
   — never a fresh parse of the URL string, since a second parse of an in-memory URL creates an
@@ -90,32 +87,7 @@ Continues "Key files & seams" from key-files-and-seams-01-config-router-serve-ad
   ([[shadowcat-codebase-realtime-sync]]). There are exactly two pool-options decisions in the
   crate (the write bootstrap and the read-only bootstrap); nothing calls `SqlitePoolOptions::new()`
   directly outside these two functions.
-- `backup` — `BackupManifest` (carries `kind: BackupKind` and an optional `note`), `BackupKind`
-  (manual, pre-restore, scheduled), `BackupError`, `dir_is_empty_or_absent`,
-  `create_backup(db_path, assets_dir, out_dir, trash, kind, note) -> Result<BackupManifest, BackupError>`,
-  `restore_backup(backup_dir, db_path, assets_dir, force, trash) -> Result<(), BackupError>`. Every
-  removal inside both moves into `trash` (`trash::Trash::discard`), never a raw remove. Opens its
-  own short-lived pool via `db::connect_pool` (does not reuse `SqliteRepository`/`AppState`) —
-  pure file I/O + one SQL statement, deliberately decoupled from the rest of the server so it
-  works even when `main()`'s normal startup path never runs. `restore_backup` opens no SQL pool at
-  all (file copy/rename only), so the foreign-keys pragma `connect_pool` always enables has no
-  restore-time counterpart to diverge from.
-- `POST /api/admin/backup` (`http::backups::admin_backup`, admin-only via `AdminUser`)
-  — in-server backup trigger, layered ABOVE `backup`. Resolves the source db file via ONE
-  `db::database_file(&state.config.db)` call: `Ok(Some(path))` proceeds; `Ok(None)` (an in-memory
-  `Config.db`) is a caller-facing configuration mistake, rejected with `AppError::Unprocessable`
-  (422) — `"backup requires a file-backed database; {config.db} is in-memory"`, the same message
-  text `main::run_backup`'s own `database_file` call uses for the CLI path; `Err(e)` (a malformed
-  `Config.db` string) is logged via `tracing::error!` and rejected with the opaque
-  `AppError::Internal`, since that failure is a server-config defect rather than a caller mistake.
-  The output root comes from `Config::backups_path_for(&db_path)` (explicit `Config.backups_dir`,
-  else a sibling `backups/` beside the resolved db file), one timestamped subdirectory per run.
-  Holds `AppState.write_barrier`
-  (`Arc<tokio::sync::RwLock<()>>`, `http`) in WRITE mode across the whole snapshot; asset
-  `upload`/`replace` (`http::assets`) each acquire it in READ mode around their own commit+rename
-  step, so no asset write can interleave with an in-server backup's file copy. DB writers need no
-  gating — `VACUUM INTO` is transactionally consistent against a live writer on its own.
-- `world_bundle` (top-level, pure tar I/O, mirrors `backup`'s no-`AppState`-dependency separation)
+- `world_bundle` (top-level, pure tar I/O, no `AppState` dependency)
   — `write_bundle`/`read_bundle` build/parse the `.tar` bundle format (`manifest.json` +
   `rows/<table>.jsonl` + `assets/<asset_id>`); `data::world_bundle` holds the row/manifest DTOs
   (`BundleManifest`, `Exported*Row`, `WorldExportData`/`WorldImportData`, `ImportSummary`) plus
@@ -134,16 +106,16 @@ Continues "Key files & seams" from key-files-and-seams-01-config-router-serve-ad
   in the tx, the `apply_command` Move-arm precedent) → `Self::self_parent_error` — in the Create
   arm's own order. `import_world`
   also rejects (whole-transaction rollback) a bundle whose `data.documents` carries two documents
-  of the same `SINGLETON_DOC_TYPES` doc_type, mirroring `apply_correlated_intent`'s own intra-batch
+  of the same `SINGLETON_DOC_TYPES` doc_type, mirroring `apply_intent_write`'s own intra-batch
   singleton tracking (`import_world` builds its own equivalent local) —
   a bundle is untrusted input assembled outside any live
   `apply_intent` call, so nothing else in the insert loop would otherwise catch this.
   `http::world_bundle::export_world`/`import_world` are the two routes, both server-admin-only
-  (`AdminUser`) and both participating in `AppState.write_barrier` alongside `assets`
-  `upload`/`replace` and `POST /api/admin/backup`: `export_world` takes one
+  (`AdminUser`) and both participating in `AppState.write_barrier` (held in read mode, as asset
+  uploads and replaces hold it; the background audio upgrade holds it in write mode): `export_world` takes one
   `StreamedFilePermits` permit before any header (`shadowcat-codebase-tls` owns the pool) and holds
   it, with the read side, across its row read + `write_bundle`'s chunk-production phase,
   `import_world` holds the read side across the upload +
   extraction (its staged upload is disarmed with `TempFileGuard::keep` and sent through the async
-  `Trash::discard`, never a blocking call on the runtime) + `SqliteRepository::import_world`'s asset-finalization rename step — so neither can
-  interleave with a concurrent in-server backup snapshot.
+  `Trash::discard`, never a blocking call on the runtime) + `SqliteRepository::import_world`'s asset-finalization rename step — so neither runs
+  while stored asset files are being rewritten.

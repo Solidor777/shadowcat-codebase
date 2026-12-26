@@ -37,12 +37,12 @@ consecutive faults auto-disable the module for the world. Never the default path
   `WorldModuleEntry` (the per-world `id` + `validators_enabled` enablement record;
   `WorldModuleEntry::parse_legacy_tolerant` also accepts a legacy bare-`string[]` settings
   row, reading every id as `validators_enabled: false`).
-- `src/server/src/data/sqlite.rs` — `SqliteRepository::apply_correlated_intent`'s pre-transaction
+- `src/server/src/data/sqlite.rs` — `SqliteRepository::apply_intent_write`'s pre-transaction
   validator pass (BEFORE the write transaction opens, against a read-only pool pre-image),
   which consults, per op and in this order: the authorization screen (the validation pass's own
   `authorize_create_intent`/`authorize_update_access`/`authorize_update_change` —
   the SAME functions the validation pass calls inside the transaction, never a re-spelled copy),
-  then `sandbox::validate_document`, then captures the pre-image of each Update (a map local to `apply_correlated_intent`, which the trait default `apply_intent` delegates to) for
+  then `sandbox::validate_document`, then captures the pre-image of each Update (a map local to `apply_intent_write`, which `apply_correlated_intent`, and so the trait default `apply_intent`, delegates to) for
   the in-transaction re-validation the apply pass's Update arm runs when its pre-image diverges
   from the capture. `merge_update_document` is shared by the apply pass's real merge and the
   validator pre-image build; `reset_validator_fault_streak` delegates to
@@ -75,7 +75,7 @@ consecutive faults auto-disable the module for the world. Never the default path
   (`/embedded/widgets/0`) rewrite replaces children's `system` bands wholesale without
   stripping to a provable band, so it classifies as a system-band write and the post-image's
   own child walk is judged.
-- `apply_command` (the trusted undo/replay substrate) NEVER invokes a validator — only
+- `apply_command` (the trusted substrate; undo does not use it) NEVER invokes a validator — only
   `apply_intent` and `import_world`.
 - `apply_intent`'s validator pass runs OUTSIDE the write transaction (the single-writer pool
   would otherwise throttle every hosted world on a slow validator); `import_world`'s does not
@@ -110,7 +110,7 @@ consecutive faults auto-disable the module for the world. Never the default path
 - **The validated post-image is the committed post-image.** The pre-transaction pass validates
   a merge of a read-only pre-image, and the validation pass's OCC covers only each change's own pointer —
   a concurrent write to any OTHER path of the same document would otherwise commit a
-  post-image no validator saw. `apply_correlated_intent` (the body behind `apply_intent`) captures the pre-image
+  post-image no validator saw. `apply_intent_write` (the body behind `apply_intent`) captures the pre-image
   per Update in a local map, and the apply pass's Update arm re-runs `sandbox::validate_document` against the
   in-transaction merge when the pre-images diverge — re-validation, NEVER `Conflict` (a
   Conflict on any concurrent write would let two writers livelock a protected document).

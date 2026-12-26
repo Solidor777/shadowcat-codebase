@@ -165,12 +165,14 @@ source of truth. The ones agents break most:
 - Client tests: `pnpm -r test` (Vitest). Every vitest config sets `maxWorkers: packageTestWorkers()` (`scripts/lib/cpu-budget.mjs`: half the idle CPU). Never lower a gate's process priority: starved tests fail their wall-clock limits. Typecheck: `pnpm -r typecheck`. Lint: `pnpm lint` (ESLint).
 - Server (from `src/server/`): `cargo test --all -- --skip timed_` (wide run), `cargo fmt`, `cargo clippy`. A test whose result depends on real elapsed time is named `timed_<name>` and runs in its own push-gate step (`pnpm gate:timed`); the naming rule and its guard are in references/docs-gates-and-build.md.
   Docs gate commands (docs:serve, docs:check-rust-examples, docs:check-examples, lint:docs, lint:props, lint:comments), the two-block and two-invocation lint constraints, how examples compile inside their host module, and the bind:this handling: read references/docs-gates-and-build.md before running or changing them. All docs checks are errors repo-wide with no advisory tier.
+- The release binary is `cargo build --release -p shadowcat`; test-only items sit behind the
+  crate feature `test-support`, which a workspace-wide build turns on.
 - CI builds the client **before** cargo (embed ordering) across the three-OS matrix.
 
 **Subsystem skills:** `documents-permissions`, `actors-tokens`, `scene-rendering`,
 `realtime-sync`, `client-shell`, `assets`, `dice`, `chat`, `formula`, `module-toolchain`,
 `sheets`, `panels`, `server-ops`, `templates`, `combat`, `tables-notes`, `performance`,
-`sandbox`, `vfx`, `dice-3d`, `audio`, `tls`, `portmap` (all `shadowcat-codebase-*`).
+`sandbox`, `vfx`, `dice-3d`, `audio`, `tls`, `portmap`, `commands`, `backups` (all `shadowcat-codebase-*`).
 
 **Reference files:**
 
@@ -178,37 +180,11 @@ source of truth. The ones agents break most:
 |---|---|---|
 | references/invariants-detail.md | Fork-decision case table; full text of the three-band shape, Extract/WirePermissionSet, file-size, test budget, renderer, canvas, vitest, secure-context, latch, LAN and jsdom invariants | touching the area an invariant summary names |
 | references/gotchas-detail.md | Full text of the migrations, test-delete, module-doc and no-justified-keeps gotchas, the symbol-citation gate, the ephemeral-reference rule, no-ratchets and TypeDoc | writing comments or docs, changing a docs gate, or editing a skill |
+| references/maintaining-the-skills.md | Adding a skill, its shape, the hook map, publishing the plugin | adding or splitting a skill |
 | references/docs-gates-and-build.md | Generated API root, file-size and secure-context lint commands, docs build and gate commands, lint-block constraints, example compilation | running or changing docs gates |
 
 ## Maintaining this skill family
 
-This family is not fixed — **create a new `shadowcat-codebase-<subsystem>` skill whenever work
-opens a subsystem none of the existing skills covers** (e.g. a new milestone like effects,
-pathfinding, chat, or audio). Don't stretch an unrelated skill to fit.
-
-When adding one:
-1. Follow the fixed shape — Purpose / Key files & seams / Hard invariants / Gotchas / Pointers —
-   and keep it orientation+index: point INTO graphify, `docs/design/`, and memory; never duplicate
-   them. Cite each invariant's memory slug or design-doc section.
-2. Add it to the **Subsystem skills** list above, and add its path globs to the activation hook
-   (the plugin checkout's `hooks/codebase-skill-reminder.py`, its `SUBSYSTEMS` map). Every hook entry is an
-   UNANCHORED substring match, because the Edit/Write payload's `file_path` is always absolute; a
-   `^`-anchored pattern is inert while still passing repo-relative test fixtures. Pair each new
-   entry with at least one absolute-path assertion in the hook's self-test.
-3. This creation step is part of the reviewed skill-update gate (see CLAUDE.md
-   `## Codebase Skills & Agents`): a new subsystem with no skill is itself a gate violation.
-
-### Keeping the plugin current
-
-This skill family is the standalone `shadowcat-codebase` plugin repository, checked out at
-`~/.claude/skills/shadowcat-codebase/` and addressed as `shadowcat-codebase@skills-dir`. A
-`skills-dir` plugin is read live from the checkout: an edit there is visible in the next session,
-with no version bump, marketplace refresh or `claude plugin update` step. Shadowcat's own `.claude/`
-directory holds repo settings and hooks, not this plugin. Skill edits are committed and pushed from
-inside the checkout, whose git history is separate from Shadowcat's. The plugin is disabled by
-default and each repo enables it for itself with
-`claude plugin enable shadowcat-codebase@skills-dir --scope local`; a consumer updates the skills
-by running `git pull` in the checkout.
-
-Consumers also see these skills under a plugin prefix (`shadowcat-codebase:shadowcat-codebase-core`)
-rather than the bare id. Take the exact name from the skill listing.
+Create a new `shadowcat-codebase-<subsystem>` skill when work opens a subsystem none covers, add it
+to the list above and to the activation hook, and commit skill edits inside the plugin checkout:
+references/maintaining-the-skills.md.

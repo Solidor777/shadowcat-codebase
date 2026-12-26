@@ -100,6 +100,12 @@ Gotchas are in reference files. Read the matching one before editing the code it
 
 - The file that declares the `scene` module sits just under the 5,000-line limit (`pnpm lint:file-size` fails past it): new `SceneEcs` code goes in a sibling submodule (`anchored_regions`, `placed_regions`, `bars` and `elevation` are the pattern), never back into it.
 
+- **Right-click and long press on the canvas open a document menu** (Back up and Delete):
+  `RenderEngine.contextTargetsAt` and `SceneTool.onContextMenu` name the targets, and
+  `cancelPointer` ends the press (`SceneTool.onPointerCancel`). A GM's right click on a door opens
+  the menu; a long press on a door still toggles it.
+- **A token's badges are read from `SceneInteraction.tokenBadges`**, never from the DOM.
+
 ## Reference files
 
 | File | What it holds | Read it when |

@@ -199,6 +199,9 @@ Covers every file and seam of the asset pipeline: data::asset and its process, a
   invariant above and `shadowcat-codebase-documents-permissions` for the op itself) — there is
   still NO asset-specific move route, and no client field-path Update can touch `parent_id`.
 
+- **Undo of a folder delete brings the files back** (`MovedFiles` in the undo record). Asset and
+  asset-folder rows keep their own menus; backups are of documents, never of uploaded files.
+
 ## Pointers
 
 - **Generated API** — `/api/rust/shadowcat/data/asset/`, `/api/rust/shadowcat/http/assets/`

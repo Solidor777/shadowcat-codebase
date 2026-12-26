@@ -106,6 +106,9 @@ Covers every key file and seam of the server merge engine, its intent handlers a
   `ws::conn::merge_intents` handler, not the client controller, which is a thin intent sender
   plus modal orchestration.
 
+- **A merge can be undone** like any change; the server asks `may_still_merge` again first and the
+  undo leaves `property_overrides` alone (`shadowcat-codebase-documents-permissions`).
+
 ## Reference files
 
 | File | Holds | Read it when |

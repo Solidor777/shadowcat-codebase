@@ -6,7 +6,7 @@ Part of the shadowcat-codebase-core skill; read it when working under the test-f
   `remove_dir_all` explicitly at the end of the test; a test needing a file to be ABSENT after
   having been present (e.g. to force a regenerate-on-miss path) `rename`s it aside within its own
   temp directory instead of deleting it outright, preserving the same "derivative does not resolve
-  to an existing file" precondition. Production delete call sites (e.g. `backup`, `data::asset`,
+  to an existing file" precondition. Production delete call sites (e.g. `checkpoint`, `data::asset`,
   `data::sqlite::export_import`, `world_bundle`, `http::assets`, `http::routes`,
   `http::world_bundle`) are untouched by this convention — it governs test fixtures only.
 - **A Rust `mod` item never carries an outer doc; the module is documented by the `//!` block
@@ -59,7 +59,7 @@ Part of the shadowcat-codebase-core skill; read it when working under the test-f
   never bare, and under its FULL owner chain rather than every suffix** — a bare local carries no
   owner relation, so it would make the index answer "the tree declares that" to any citation
   spelling any local anywhere, and a suffix of a local-headed chain (`WorldSession`'s
-  `loadExternalModules`, then one of its bindings) is a path headed by a name invisible outside
+  `#reconcileModules`, then one of its bindings) is a path headed by a name invisible outside
   that function. Cite one the same way. **A closed VALUE SET is likewise cited through its
   constant** (`NOTATION_KEYWORDS.kh`, never the member spelled bare), and value-set extraction runs only over
   the product roots: a string literal in a build script is that gate's own configuration, and

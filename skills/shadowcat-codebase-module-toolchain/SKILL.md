@@ -1,6 +1,6 @@
 ---
 name: shadowcat-codebase-module-toolchain
-description: "Use when touching the external/community module toolchain: server-side installed-module discovery + path-traversal-guarded static serving + per-world enablement (`scan_installed_modules`, `http::module_routes`, `Config.modules_dir`), the engine-compat semver gate, the Welcome server_version + capability-requirements union, or the client consumption path (the `loader`/`modules`/`module-rest`/`manifest` modules' engine checks, shell import-map single-instance build + `WorldSession.#loadExternalModules`, `ModuleManager` UI). Covers out-of-tree modules developed in their own repositories, the authoring guide docs/site/guides/creating-a-module.md (docs/design/module-authoring.md is a pointer stub), and the examples/* scaffold packages. Invoke shadowcat-codebase-core first; for the shell/AppContext seams invoke shadowcat-codebase-client-shell."
+description: "Use when touching the external/community module toolchain: server-side installed-module discovery + path-traversal-guarded static serving + per-world enablement (`scan_installed_modules`, `http::module_routes`, `Config.modules_dir`), the engine-compat semver gate, the Welcome server_version + capability-requirements union, or the client consumption path (the `loader`/`modules`/`module-rest`/`manifest` modules' engine checks, shell import-map single-instance build + `WorldSession`'s `#reconcileModules`, `ModuleManager` UI). Covers out-of-tree modules developed in their own repositories, the authoring guide docs/site/guides/creating-a-module.md (docs/design/module-authoring.md is a pointer stub), and the examples/* scaffold packages. Invoke shadowcat-codebase-core first; for the shell/AppContext seams invoke shadowcat-codebase-client-shell."
 ---
 
 # Shadowcat — External Module Toolchain
@@ -119,11 +119,11 @@ That whole mechanism (guest ABI, runtime, registry, fault policy) is owned by
   others on an `argv[1]` nobody tested, and its failure mode is a gate that scans nothing and exits
   0, so `isDirectEntry`'s own unit pin asserts it is the sole reader of `argv[1]` across the
   scripts tree.
-- The shell `worldSession` module — `#loadExternalModules(world, serverVersion)`
-  sourced from `w.server_version`; fetch enabled set → `loadModules` → activate; keyed on `info.id`.
-  `WorldSession.reconcileInstalledModules()` is the live-reconcile sibling, called after a
-  `ModuleManager` save (client-shell skill has the full seam + the folder-id/manifest-id dual
-  key-space it must track to unload the right registered module).
+- The shell `worldSession` module — `#reconcileModules` (first load and every later change):
+  fetch enabled set → `loadModules` → activate; keyed on `info.id`. Passes queue one after another;
+  `ModuleRegistry.unload` with `drop` forgets a switched-off module, which also removes its tab
+  tools (`ModuleContext.tabTools`, `shadowcat-codebase-commands`). The client-shell skill has the
+  seam and the folder-id/manifest-id dual key space.
 - **`ModuleManager`** (`@shadowcat/module-settings`) — GM installed-module management UI; toggle/save
   keyed on the canonical folder `info.id` (manifest id is display-only); a successful save also
   calls `AppContext.reconcileInstalledModules()` so the toggle takes effect in the running session

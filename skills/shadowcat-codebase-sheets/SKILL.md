@@ -165,6 +165,9 @@ the sheet, and opens/focuses the panel. This is the seam mods use to add their o
   cross-module import; `openDocument`/the registry resolver are
   generic host glue (core/ui-kit), never a module.
 
+- **A typed field saves through `saveOnLeave`** with its document as `target`, and a
+  read-modify-write goes through `changeField` (`shadowcat-codebase-client-shell`).
+
 ## Gotchas
 
 - `ctx.contributions.contribute(c)` is a **1-arg** call — the real `ModuleContext.contributions`
@@ -186,7 +189,8 @@ the sheet, and opens/focuses the panel. This is the seam mods use to add their o
   shape hold for every panelId a `SheetTarget` ever produces (see the panelId-collision invariant).
 
 - `SheetHost` owns the sheet body's scroll cue: for a sheet that renders exactly one top-level element, background-image layers on that root draw a bottom fade only while more content lies below (longhands only, so the root's own background colour survives; the cover layer colour matches the floating window background). A sheet with several top-level elements (such as `PlaylistSheet`) gets no cue and no restyling.
-- `SheetHost` has no slot or extension point for extra chrome: a sheet that needs a shared control mounts it itself. `ActorSheet` is the one sheet with a section seam of its own: `ACTOR_SHEET_SECTION_CONTRACT` (`shadowcat.actor-sheet-section`, multi, in `@shadowcat/core`) is provided by the sheet-actor module, and `ActorSheet` renders every contributed section in `Contribution.order`, after the effects list and before the system tree, through its own subscriber bridge (late contributions appear). A section component receives `{ docId, systemPrefix }`, the sheet's own write-site props, so it derives the engine/name paths with the `basePrefix` pattern above (top-level actor and instanced-token copy alike) and draws its own heading and role gate (the sheet adds no wrapper). A contributing module does not list the contract in `requires`, so it still loads when no actor sheet is active. The actors module contributes the GM-only "Token options" section this way. `ActorSheet` mounts ui-kit's `EffectsList` (an actor's effects with their origin text, mirroring the server's host walk; `listEffects` resolves an origin `source` from the store, else from the items embedded in the effect's own bearer, so an embedded item's name shows when the origin carries no label), and `NoteSheet` mounts `PermissionsEditor`. Do not add a second mount path to `SheetHost` for one caller.
+- `SheetHost` has no slot for extra chrome, and `ActorSheet` alone has a section seam
+  (`ACTOR_SHEET_SECTION_CONTRACT`): references/sheet-sections-and-shared-chrome.md.
 
 ## Notes/tables sheets
 
@@ -213,3 +217,4 @@ Covers the shipped note and table sheet modules: the note body renderer, the dra
 |---|---|---|
 | references/notes-tables-sheets.md | The full Notes/tables sheets section | Changing or reviewing the note or table sheet modules |
 | references/sheet-sizes-and-picker.md | `pickSheetContribution`, `SheetMeta.defaultSize`, `deviceClass`, the remembered `sheetSizes`, the sheet title, `Select` in sheets | Changing how a sheet window opens or sizes, `SheetMeta`, or a sheet dropdown |
+| references/sheet-sections-and-shared-chrome.md | The actor sheet section seam, shared sheet chrome, `EffectsList`, `PermissionsEditor` | Adding chrome to a sheet or a section to the actor sheet |

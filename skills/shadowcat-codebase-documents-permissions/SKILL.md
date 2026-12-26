@@ -26,6 +26,7 @@ it, never for personal user information (IP addresses, account details, credenti
 | references/key-files-and-seams.md | The full Key files & seams section: `data::document`, `data::engine`, `data::permission`, `data::search`, `Repository`/validation, `apply_intent` and its `WriteOrigin`s, the client `wire` mirror, snapshots, role caps. | Touching any file or seam in `src/server/src/data` or its client wire mirror, or looking up where something lives. |
 | references/hard-invariants-detail.md | The long Hard-invariant bullets: `filter_properties`, `gm_role`, `/base` egress, envelope-vs-content-band redaction, the whole-document READ transition. | Changing redaction, `gm_role`, `Document.base` egress, band classifiers, or replay/broadcast transitions. |
 | references/gotchas.md | The full Gotchas section. | Before finishing any change in this subsystem, or when something here behaves unexpectedly. |
+| references/undo-redo-and-cascades.md | Undo and redo, what a delete takes with it, the link table | Touching undo, a cascade or a new linking engine type |
 | references/engine-ingress-and-redaction-additions.md | Placement rules (`validate_containment`, combat groups, table folders and the folder-delete reparent), `RenderHint`/region/bar ingress validators, the second `filter_properties` consumer (the bars channel), embedded actor-copy identity pointers. | Adding an engine doc type with a parent rule, touching the folder-delete path, a value validator for scene/region/bar bodies, or a server-side evaluator that reads a document for a recipient. |
 | references/wall-visibility-owner-controls-and-replay.md | Wall role floor from `walls_visible` (`wall_default_role`, `align_wall_roles`, `force_floor`, `realign_stored_walls`, doors), the replayed-Create stored-document check, owner token control refusals | Touching walls, `walls_visible`, `OwnerTokenControls` or `filter_command`'s Create arm |
 
@@ -117,7 +118,7 @@ Covers every file and seam of the document model and redaction layer: the `Docum
   via two independent mechanisms.** A tx-scoped DB existence check alone is sufficient for
   cross-call races (serialized by the single-writer pool) but NOT for two same-doc_type Creates
   inside one `apply_intent` batch, since the validation pass validates every op before the apply pass inserts any of
-  them — both same-batch DB reads see an empty table. The in-memory `apply_correlated_intent::claimed_singletons` HashSet
+  them — both same-batch DB reads see an empty table. The in-memory `apply_intent_write::claimed_singletons` HashSet
   closes that second gap; do not remove either mechanism assuming the other already covers it.
 - **Check-then-act across two queries needs one transaction** — TOCTOU-racy even at
   `max_connections(1)` [[two-query-guard-needs-tx]].
@@ -144,6 +145,13 @@ Covers every file and seam of the document model and redaction layer: the `Docum
   value a later TIGHTENING was meant to retroactively hide — the conjunction closes both leaks at
   once, per `filter_command`'s own doc comment.
 - **A recipient whole-document READ transition on an `Update` synthesizes a Create or a stub Delete.** Read references/hard-invariants-detail-02-redaction-and-read-transition.md (the last bullet) before changing per-recipient broadcast filtering.
+
+- **Undo writes only what a change touched, and is not checked like an ordinary write**:
+  `WriteOrigin::Undo` skips the per-operation capability gates (`skips_capability_gates`) and
+  `Room::put_back` checks only the rights its `Plan` lists in `needs` (a move asks `may_move`), so an
+  undo operation added without a `Need` is written with no permission check. A delete takes linked
+  tokens, encounters and combatants with it. Read references/undo-redo-and-cascades.md before
+  changing either.
 
 ## Gotchas
 

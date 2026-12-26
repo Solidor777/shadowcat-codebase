@@ -117,7 +117,7 @@ Part of the shadowcat-codebase-scene-rendering skill; read it before changing sc
   (`SceneEcs::active_combat_for_scene(token_scene)` then `SceneEcs::combatant_for_token`); a miss
   on either means no gate applies, never a refusal. `BudgetGate` carries no `TurnControl` field at
   all — `Room::execute_move` never reads `TurnControl`/`turn_control` anywhere in its budget-gate
-  logic (only `BudgetGate.is_turn_owner`/`interpretation`/`enforcement`/`enforced`).
+  logic (only `BudgetGate.turn`/`interpretation`/`enforcement`/`enforced`).
   **`BudgetGate::enforced` decides whether the gate's refusals and truncation apply to this caller
   at all, and it is whole-document `cap::READ` — never a re-derivation from any single permission
   field.** `SceneEcs::combatant_for_token(combat, token, ctx, world_defaults)` returns the resolved

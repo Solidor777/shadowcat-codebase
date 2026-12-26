@@ -175,6 +175,12 @@ Covers the panel manager gotchas: per-session registration, FakeEngine scope, en
 | references/tab-strip-fit-and-named-layouts.md | `TabStripFit` (icon-only tabs by header room), `TabSizer`, named layout store and apply | Touching tab overflow behavior or saved layouts |
 | references/header-actions-overlay-order-and-start-closed.md | `GroupHeaderActions` and zone collapse, the dockview overlay-level patch, `startClosed`, `PanelTitle` | Touching group header buttons, floating-window stacking, default placement or panel titles |
 
+- **Dockview places a panel's content once**, when the panel is made, so `DockviewEngine.apply`
+  reclaims every shown panel's slot after the compact view has taken it. `#syncGroupShares` pushes a
+  stacked group's share to the screen only when code changed it, never when the engine reported it.
+- **Placement by code** is `PanelsController`'s `place` and `position`, on the `PanelsBridge` seam
+  that the tab tools call (`shadowcat-codebase-commands`).
+
 ## Pointers
 
 - **Generated API** — `/api/ts/modules/_shadowcat_module-panels.html` (TypeDoc —

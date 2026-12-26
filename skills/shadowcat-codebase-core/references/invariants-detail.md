@@ -192,7 +192,7 @@ Case table for the "NEVER FORK A DECISION ACROSS TWO PATHS" invariant in SKILL.m
   (the actors panel, for one) must be opened with `openPanel(page, contributionId)` before a spec
   reaches into it. A confirm the product asks through `confirmDialog` is answered by clicking the
   `confirm-dialog-confirm` test id; no native dialog fires. A spec that must stop and restart its
-  own server (a backup restore stops the server it asked to restore) starts one with `startServer`
+  own server (a server backup restore rewrites every world, so it cannot run on the shared server) starts one with `startServer`
   from `e2e-support/server-process.ts` on a free port, over `E2E_SERVER_ENV` (the shared server
   environment the Playwright config's web servers read too), and passes `startServer` a `dataDir`
   under Playwright's per-test output directory (the test info's output directory), which Playwright

@@ -95,7 +95,7 @@ Part of the shadowcat-codebase-actors-tokens skill; read it when editing the sce
   - **Elevation + the v2 vision-mode descriptor:** `TokenEngine.elevation?: number` is
     owner-writable TOKEN state (absent = ground; `TokenElevationControl` normalizes 0 to an
     absent value), rendered as an upright `↑n`/`↓n` badge chip beside the condition glyphs
-    (`TokenView.toSpec` → `TokenNodeSpec.badges`; `RenderEngine.badgesForTest` is the read-only
+    (`TokenView.toSpec` → `TokenNodeSpec.badges`; `RenderEngine.tokenBadges` is the read-only
     seam the e2e reads). `VisionMode` gains `perceives` (`"terrain" | "creatures"`),
     `requiresLos` and `renderHint`; a creature sense (the seeded `tremorsense`) perceives grounded
     TOKENS through walls and darkness, and the ids reach the client in the masked payload's

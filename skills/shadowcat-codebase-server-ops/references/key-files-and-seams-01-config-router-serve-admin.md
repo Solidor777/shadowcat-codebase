@@ -9,9 +9,7 @@ Part of the shadowcat-codebase-server-ops skill; read it when editing config and
   `Config::load(cli)` layers CLI flag > `SHADOWCAT_*` env > TOML file > built-in default.
   `Config.db: String` (default `./shadowcat.db`), `Config.assets_dir: Option<String>` (`None` →
   sibling `assets/` beside the db file via `Config::assets_path()`, falling back to the current
-  directory when the db has no on-disk location — see `db::database_file` below). `Cli.backup_to`/
-  `restore_from: Option<String>` and `Cli.force: bool` are CLI-ONLY triggers — never on `Config`,
-  never read from TOML/env (a one-shot operation is not persistent server configuration).
+  directory when the db has no on-disk location — see `db::database_file` below).
   `Config.image_max_bytes: u64` (default `DEFAULT_IMAGE_MAX_BYTES`, 50 MiB; `Cli.image_max_bytes`, env
   SHADOWCAT_IMAGE_MAX_BYTES) is the largest image file the asset pipeline accepts; see
   `shadowcat-codebase-assets`.
@@ -40,7 +38,7 @@ Part of the shadowcat-codebase-server-ops skill; read it when editing config and
   no-progress window every stalled-peer bound uses; [[shadowcat-codebase-tls]] owns what it bounds.
 - `db::database_file(url: &str) -> Result<Option<PathBuf>, sqlx::Error>` is the ONE decider for
   which file on disk a `Config.db` connection string names — the sole function every sibling-
-  directory resolver and one-shot backup/restore path is required to route through rather than
+  directory resolver is required to route through rather than
   treating `Config.db` as a bare path itself. Parses `url` only through `db::parse_connect_options`
   (never a second URL parser) and returns `None` for both in-memory spellings (`:memory:`/
   `sqlite::memory:`, detected via sqlx's connect-options filename accessor returning a generated
@@ -52,12 +50,9 @@ Part of the shadowcat-codebase-server-ops skill; read it when editing config and
   in-memory signal). `Config::db_sibling_dir(name: &str) -> Option<PathBuf>` (private) is the only
   resolver that calls `database_file` directly, joining `name` onto its parent directory via the
   private `Config::sibling_of`; `assets_path`, `modules_path`, and `logs_path` all route through
-  `db_sibling_dir`. `backups_path_for(&self, db_file: &Path) -> PathBuf` takes an ALREADY-resolved
-  db file instead (its one production caller, `http::routes::admin_backup`, has already called
-  `database_file` itself to decide how to react to `None`/`Err`, so a second internal call would
-  re-derive the same decision a second way; `main::run_backup` takes an explicit output directory
-  and never calls it) and spells the same sibling layout through
-  `sibling_of` directly. **Never derive a filesystem path from `Config.db`
+  `db_sibling_dir`. `backups_path_for(&self, db_file: &Path)` takes an already-resolved db file (its
+  production caller, the trash-placement check `validate_trash_placement`, has one), and
+  `Config::world_backups_path` names the world backups folder under the same `backups` sibling. **Never derive a filesystem path from `Config.db`
   directly** — a `sqlite:`-scheme URL or a bare path containing "memory" both defeat a naive string
   check, which is the defect class `database_file` exists to close.
 - `Config::logs_path() -> Option<PathBuf>`: an explicit `Config.log_dir` always wins (even over an
@@ -97,12 +92,9 @@ Part of the shadowcat-codebase-server-ops skill; read it when editing config and
   a per-branch X_CONTENT_TYPE_OPTIONS on `http::assets::serve`) is dead weight — remove it
   rather than duplicate it ([[shadowcat-codebase-assets]] for the asset-serve headers this
   affects).
-- `main` — `main()`'s FIRST branch: if both `backup_to` and `restore_from` are
-  `Some`, `anyhow::bail!` before `Config::load` even runs. The three fields are cloned OUT of
-  `main::cli` before `Config::load(cli)` consumes it by value. Either flag alone short-circuits to
-  `run_backup`/`run_restore` and `return Ok(())` — `SqliteRepository::connect` (the long-lived
-  pool) and `http::serve_with` are structurally unreachable on that path, not just conditionally
-  skipped.
+- `main` — `main()` runs the `audio-monitor` subcommand before `Config` resolves, then the
+  `tls_regenerate` one-shot, and only then opens the database, builds the `CheckpointStore`
+  (`discard_leftovers` clears what a stop left) and serves.
 - `http::serve_with(source, state, shutdown_fut, limits)` is the one entry of normal server
   startup and the testable core of it; `limits` is a `conn_serve::ConnLimits` (`ConnLimits::for_config` in production). It runs
   `conn_serve::serve_router` (NOT `axum::serve`: see [[shadowcat-codebase-tls]] for why the

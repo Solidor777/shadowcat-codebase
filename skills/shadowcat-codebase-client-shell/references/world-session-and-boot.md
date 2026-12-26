@@ -52,7 +52,7 @@ Part of shadowcat-codebase-client-shell: moveRequest/onMoveStream, shared ruler,
   BEFORE `start()`/`open()` — so the existing Welcome-triggered gap-check
   (`current_seq >= nextExpected`) only resyncs whatever committed after the snapshot was read,
   never a full replay from seq 1. A snapshot-fetch failure degrades gracefully (logged, falls
-  through to full replay), mirroring `#loadExternalModules`'s own "a broken pipeline must never
+  through to full replay), mirroring `#reconcileModules`'s own "a broken pipeline must never
   brick a world" pattern below. `WsClient.open()` sends a real `ClientMsg::Hello` as the FIRST
   frame on every socket open (including internal reconnects) — `last_seq` is `null` if-and-only-if
   this is the FIRST open this `WsClient` INSTANCE has ever made (`#hasEverOpened`, an identity fact
@@ -61,14 +61,13 @@ Part of shadowcat-codebase-client-shell: moveRequest/onMoveStream, shared ruler,
   first `Hello` sends, so a `nextExpected`-derived `last_seq` would never report `null` and the
   server would never learn this was a genuine cold start (see `shadowcat-codebase-realtime-sync`'s
   `Room::resync_floor_enforced` for the server-side consequence this seam feeds).
-- **External-module loading, and live hot-reload** — `WorldSession`'s `#loadExternalModules(world,
-  serverVersion)` runs once, after the FIRST successful `#onWelcome` activation
-  (`WorldSession.loadExternalModules.serverVersion` = `w.server_version`, also captured onto
-  `#serverVersion` for later reuse): fetches the world's enabled set (keyed on the install FOLDER
-  id, `InstalledModuleInfo.id`, never manifest id), calls core `loadModules`
-  (per-module-contained, non-throwing `ModuleLoadResult`), then activates. `WorldSession.
-  reconcileInstalledModules()` is the separate, explicitly-triggered live path: re-fetches the
-  enabled set and diffs it against `#externalModuleIds` (a folder-id → manifest-id map — BOTH id
+- **External-module loading, and live hot-reload** — one pass, `WorldSession`'s
+  `#reconcileModules`, serves both the first load (after the first `#onWelcome` activation) and
+  every later change. Passes run one at a time through `#queueModuleChange`, so two cannot load
+  the same module twice; a switched-off module is unloaded with `drop`, so no later `activate()`
+  brings it back. It fetches the world's enabled set (keyed on the install FOLDER id,
+  `InstalledModuleInfo.id`, never manifest id) and calls core `loadModules` (per-module-contained,
+  non-throwing `ModuleLoadResult`). `reconcileInstalledModules()` is the public entry and diffs it against `#externalModuleIds` (a folder-id → manifest-id map — BOTH id
   spaces are load-bearing, since the diff must key on the folder id `getEnabledModules` uses while
   `ModuleRegistry.unload` must be called with the manifest id `ModuleRegistry.add` actually
   registered the module under), unloading (`cascade: true`) anything no longer enabled and

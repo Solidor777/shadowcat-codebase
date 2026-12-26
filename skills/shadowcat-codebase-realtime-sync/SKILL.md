@@ -60,6 +60,9 @@ The per-file map of ws, http, auth and the client store: Room and move execution
   `ServerMsg::Event` shape is reconstructed only at `send_filtered_event`, the single
   serialization point — every other consumer of a broadcast/ring entry sees the unredacted
   `StoredCommand` (command plus its commit-time snapshot), never a pre-redacted wire frame.
+- **A program on the live stream is not presence.** `ws_handler` also takes a program's agent key
+  (`/ws?world=`, `Caller`, `WorldFrom::Query`); that connection ends with its agent session
+  (`program_ended`) and skips `presence_connect` and `presence_disconnect`.
 
 ## Gotchas
 
@@ -72,6 +75,7 @@ Per-feature traps: egress test harnesses, malformed Intent frames, Hello and sna
 | references/key-files-and-seams.md | The "Key files & seams" section: file-by-file map of ws, http, auth and the client store | Editing or locating code in those areas |
 | references/gotchas.md | The "Gotchas" section: egress, resync, correlated requests, relays, audio, move streams, docs ratchet | Changing any of those behaviors, or debugging them |
 | references/admin-password-floor-and-field-errors.md | The admin password length floor (twelve characters), who calls `validate_password_policy`, `UnprocessableField` bodies, config-admin startup failure | Touching account creation, password change/reset, first-run setup or config-seeded admins |
+| references/tab-frames-undo-and-close.md | Tab relay frames, undo frames, `bad_message`, close when the page is left | Touching those frames or the socket lifecycle |
 
 ## Pointers
 

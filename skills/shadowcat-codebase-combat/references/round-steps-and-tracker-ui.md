@@ -4,7 +4,7 @@ Read before editing `combat::transition`'s round steps, `combat::history`'s rete
 
 ## Intents
 
-- `combat::handle_combat_intent` dispatches **ten** `ClientMsg::Combat*` variants: `CombatStart`, `CombatPause`, `CombatEnd`, `CombatAdvance`, `CombatRewind`, `CombatAdvanceRound`, `CombatRewindRound`, `CombatRoll`, `CombatResource`, `CombatSort`. `run_intent` and `ws::conn`'s routing match both name all ten; adding an eleventh means editing both (and the request-id match the session pause reads).
+- `combat::handle_combat_intent` dispatches **twelve** `ClientMsg::Combat*` variants: `CombatStart`, `CombatPause`, `CombatEnd`, `CombatAdvance`, `CombatRewind`, `CombatAdvanceRound`, `CombatRewindRound`, `CombatRoll`, `CombatResource`, `CombatSort`, `CombatSetTurn`, `CombatSetOrder`. `run_intent` and `ws::conn`'s routing match both name all twelve; adding another means editing both (and the request-id match the session pause reads).
 - `CombatStart`, `CombatPause`, `CombatEnd`, `CombatRewind`, `CombatAdvanceRound`, `CombatRewindRound` and `CombatSort` are GM-only in `combat::authorize` (its catch-all arm, which consults no combatant). The two round intents never take the `TurnControl::OwnerMayEnd` owner path: an owner may end their own turn, never skip or rewind a round. A refused command commits nothing and writes no history.
 - `transition::advance_round_with_trigger_plan` walks to the first turn of the next round and writes one history record per turn crossed, in ONE command. `CombatAdvanceRound` is one of the three intents (with `CombatStart` and `CombatAdvance`) that return crossed boundaries for `Room::commit_combat_and_fire`.
 
@@ -31,3 +31,15 @@ Read before editing `combat::transition`'s round steps, `combat::history`'s rete
 - `IconButton` is 44px on touch with the `longPressLabel` action. `npcRollTargets` treats a combatant with `owner === null` as an NPC.
 - `combatMenuItems` (`combatMenu.ts`) builds one entry list for right-click, long press and the `RowMenuButton`: GM gets Update, Clear initiative, Re-roll, Group (only while the combat holds a group; it opens the row's group picker), Remove; an owner gets Update and Re-roll; others none (no menu button). Remove on the current turn is disabled WITH a `ContextMenuItem.reason`, because the server refuses it. A row drag and a long press share the row: the menu trigger's `canOpen` is false while a drag is active.
 - `CombatApi.clearInitiative(combatId, ids)` is one `buildUpdate` per combatant, one dispatch. Initiative may be typed into the row's box; steppers stay.
+
+## Set turn, set order, and order after a rewind
+
+- `CombatSetTurn` (`set_turn_with_trigger_plan`) and `CombatSetOrder` (`set_order`: every id of
+  the present order exactly once, the turn stays) are called by tools; the tracker has no control
+  for them and the client controller sends the other ten. Errors: `EventTurn`, `BadOrder`,
+  `NotInCombat`.
+- History records hold no present order. `order_after` sorts (`rebuild_order`) when initiative or
+  tiebreak differ, else keeps the present order (`keep_order`) and puts a brought-back combatant
+  where history places it. A replay needs the recorded turn to follow the current one, or to have been
+  picked by hand in the order that still stands (`TurnRecord::picked_in`); rewind and
+  replay skip creatures that are gone.

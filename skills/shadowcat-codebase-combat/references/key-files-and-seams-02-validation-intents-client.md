@@ -8,7 +8,7 @@ Continues "Key files & seams" from key-files-and-seams-01-types-snapshot-transit
   parented (never embedded) and its parent must resolve to a `combat` document. The
   parent-is-a-combat check itself runs at the persistence chokepoint (`apply_intent`'s Create arm
   in `data::sqlite`), not inside `validate_containment` (which only checks parentedness/embedding,
-  no DB access) — it checks `apply_correlated_intent::batch_combats` (the set of combat ids this SAME batch
+  no DB access) — it checks `apply_intent_write::batch_combats` (the set of combat ids this SAME batch
   is Creating) OR a DB load, so a Create batch that creates a combat and its combatants together in
   one `Intent` is admitted without a spurious "parent must be a combat" rejection.
   `validate_containment` recurses into every embedded descendant, so it also catches a
@@ -19,9 +19,9 @@ Continues "Key files & seams" from key-files-and-seams-01-types-snapshot-transit
   earlier belief. `whole_engine_replace`'s callers are `history::append_record`,
   `history::fast_forward` and `transition::rewind`; `history::restore` does NOT use it (it goes
   through `set_engine`).
-- `combat::handle_combat_intent` — dispatches one of the ten `ClientMsg::Combat*` variants
+- `combat::handle_combat_intent` — dispatches one of the twelve `ClientMsg::Combat*` variants
   (`CombatStart`/`CombatPause`/`CombatEnd`/`CombatAdvance`/`CombatRewind`/`CombatAdvanceRound`/
-  `CombatRewindRound`/`CombatSort`/`CombatRoll`/`CombatResource`): checks a per-user flood budget against BOTH the shared limiter
+  `CombatRewindRound`/`CombatSort`/`CombatRoll`/`CombatResource`/`CombatSetTurn`/`CombatSetOrder`): checks a per-user flood budget against BOTH the shared limiter
   INSTANCE and the single shared BUDGET `SendMessage`/`EditMessage`/`DeleteMessage`/`RecalcRoll`
   check — `WsState::message_rate` (one `Arc<PingRateLimiter>` cloned into every handler, not a
   per-handler copy) spent against `ws::MESSAGE_RATE_PER_MIN`, which is declared exactly ONCE, beside

@@ -1,29 +1,7 @@
-Part of the shadowcat-codebase-server-ops skill; read it when touching the in-server backup list and staged restore, the trash, router port forwarding, the route prefix or `onboarding_enabled`. Part 03 of 03 of "Server ops: key files and seams"; the index is key-files-and-seams.md.
+Part of the shadowcat-codebase-server-ops skill; read it when touching the trash, router port forwarding, the route prefix or `onboarding_enabled`. Part 03 of 03 of "Server ops: key files and seams"; the index is key-files-and-seams.md.
 
-Continues "Key files & seams" from key-files-and-seams-02-audio-db-backup-bundle.md.
+Continues "Key files & seams" from key-files-and-seams-02-audio-db-bundle.md.
 
-- **Backup catalog** (`backup::catalog`, routes in `http::backups`, all `AdminUser`): `BackupEntry`
-  per directory under `Config::backups_path_for`, `BackupRetention` (config `backup_keep_last` /
-  `backup_keep_days`), `list_backups`, `plan_prune`, `prune`. `plan_prune` never plans the newest
-  backup; with both limits set an entry is kept when EITHER keeps it (the union), with one set only
-  that limit applies, and with neither set nothing is planned. An id from a path reaches the
-  filesystem only through `resolve_backup`, never a raw join: the id must be a single
-  `[A-Za-z0-9_-]+` component naming a real non-symlink directory whose canonical parent is the
-  canonical backups root, else `BackupError::InvalidBackupDir`. Routes:
-  `GET /api/admin/backups`, `POST .../prune`, `DELETE .../{id}` (moves into the trash),
-  `POST .../{id}/restore`, `DELETE .../restore-failed`. Pruning and delete go through `Trash`.
-  `http::backups::create_in_app_backup` skips the retention prune for `BackupKind::PreRestore`, so the
-  pre-restore backup a staged restore takes can never prune (trash) the backup that restore is about to apply.
-- **Staged restore** (`http::backups::restore_from_backup` -> `backup::apply_pending_restore`):
-  the route writes a `BackupKind` pre-restore backup of the current state, then
-  `restore-pending.json` (`catalog::RestorePending`) beside the database, then
-  `WsState::trigger_shutdown`. The server does not restart itself. The next start runs
-  `main::apply_staged_restore` BEFORE the pool opens (a live connection cannot survive a swapped
-  database file; Windows refuses the rename). It restores with `force = true`, discards the
-  marker into the trash (so a restart never re-applies it), and on any failure writes
-  `restore-failed.json` (`RestoreFailed`, listed in `BackupListing.restore_failed`) and starts on
-  the data it had. A successful restore clears an older failure marker. Restore has two
-  paths: the CLI `--restore-from` and this staged admin restore.
 - **Trash** (`trash`, routes in `http::trash`, admin-only): production code removes a file or
   directory through `Trash::discard` / `Trash::discard_sync`, never a raw
   standard-library remove call. Each entry is a `<trashed_at_ms>-<uuid>/` directory holding
@@ -56,7 +34,7 @@ Continues "Key files & seams" from key-files-and-seams-02-audio-db-backup-bundle
 - **Peer addresses stay server-side.** `ConnMeta.peer`, `http::throttle::ClientIp`
   (`resolve_client_ip`, which honours `X-Forwarded-For` only from `trusted_proxies`), `PeerSlots`
   and the login throttle keys are used for admission and rate limiting; none is written to a
-  WebSocket frame, a response body, a stored document or a backup. The server log carries the peer
+  WebSocket frame, a response body, a stored document or a backup file. The server log carries the peer
   only in `tracing` events (`SniffListener` debug lines, `PeerSlots::refused`), readable by the
   operator. A new use of a client address that reaches a response, frame or document is a
   privacy defect: players must not see each other's addresses.

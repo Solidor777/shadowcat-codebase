@@ -166,6 +166,11 @@ with 3D dice off never downloads or initializes either.
 
 - **`DiceEngine.init` is built once and shared.** It memoizes the one in-flight construction, so concurrent callers (overlapping rolls, `throwDice`) await the same promise; constructing twice would split dice across two physics worlds and leave dice `clearDice` cannot free. A `dispose` racing the import makes the construction a no-op.
 
+- **The settings have one reactive reader and one transfer**: `readDice3DSettings`, and
+  `dice3dTransfer` for the settings file and tab tools. `scanForPlays` takes the server time: a
+  message new to the page and older than `NEW_MESSAGE_MS` plays nothing; a recalculation or a
+  reveal on a message the page already holds still plays.
+
 ## Pointers
 
 - User-facing module page: `docs/site/modules/dice-3d.md`.

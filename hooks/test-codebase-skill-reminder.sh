@@ -187,12 +187,21 @@ check tl19 "/srv/checkouts/shadowcat/src/server/src/auth/session.rs"            
 check tl9 "C:/Dev/Shadowcat/src/server/src/ws/room.rs"                      "shadowcat-codebase-realtime-sync"
 check tl10 "C:/Dev/Shadowcat/src/server/src/http/routes.rs"                 "shadowcat-codebase-realtime-sync"
 
-# `server-ops` claims the backup catalog, the trash and their admin routes ahead of `realtime-sync`
-# (shared `http/` glob); absolute paths per the real Edit/Write payload shape.
-check so1 "C:/Dev/Shadowcat/src/server/src/backup/catalog.rs"               "shadowcat-codebase-server-ops"
+# `server-ops` claims the trash and its admin route ahead of `realtime-sync`
 check so2 "/srv/checkouts/shadowcat/src/server/src/trash.rs"                "shadowcat-codebase-server-ops"
-check so3 "C:/Dev/Shadowcat/src/server/src/http/backups.rs"                 "shadowcat-codebase-server-ops"
 check so4 "/srv/checkouts/shadowcat/src/server/src/http/trash.rs"           "shadowcat-codebase-server-ops"
+# `commands` and `backups` precede the broader server, client and module globs
+check cm1 "C:/Dev/Shadowcat/src/server/src/commands/call.rs"                "shadowcat-codebase-commands"
+check cm2 "/srv/checkouts/shadowcat/src/server/src/ws/tabs.rs"              "shadowcat-codebase-commands"
+check cm3 "C:/Dev/Shadowcat/src/server/src/http/agent_keys.rs"              "shadowcat-codebase-commands"
+check cm4 "/srv/checkouts/shadowcat/src/client/core/src/tab-tools.ts"       "shadowcat-codebase-commands"
+check cm5 "C:/Dev/Shadowcat/src/modules/settings/src/AgentKeys.svelte"      "shadowcat-codebase-commands"
+check cm6 "/srv/checkouts/shadowcat/examples/agent-python/example.py"       "shadowcat-codebase-commands"
+check bk1 "C:/Dev/Shadowcat/src/server/src/checkpoint/store.rs"             "shadowcat-codebase-backups"
+check bk2 "/srv/checkouts/shadowcat/src/server/src/ws/room/restore.rs"      "shadowcat-codebase-backups"
+check bk3 "C:/Dev/Shadowcat/src/server/src/http/server_backups.rs"          "shadowcat-codebase-backups"
+check bk4 "/srv/checkouts/shadowcat/src/modules/backup-browser/src/index.ts" "shadowcat-codebase-backups"
+check bk5 "C:/Dev/Shadowcat/src/client/ui-kit/src/backupMenu.ts"            "shadowcat-codebase-backups"
 # `client-shell` owns the onboarding module and the interaction-primitive core files.
 check cs1 "C:/Dev/Shadowcat/src/modules/onboarding/src/index.ts"            "shadowcat-codebase-client-shell"
 check cs2 "/srv/checkouts/shadowcat/src/client/core/src/tour.ts"            "shadowcat-codebase-client-shell"
