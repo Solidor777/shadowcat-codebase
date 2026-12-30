@@ -80,9 +80,9 @@ Part of the shadowcat-codebase-assets skill; read it when changing or consuming 
 - `data::engine::asset_folder` — `AssetFolderEngine { sort }`; folder name = `Document.name`,
   parent = `Document.parent_id`, `ASSET_FOLDER_DOC_TYPE`.
 - `http::assets` — `upload` (single-shot multipart), `serve` (`?variant=thumb|preview|opus|opus-webm`),
-  `replace`, `delete`, `detect_image_type`, `label_content_type`, `UploadRateLimiter`,
+  `replace`, `delete` (`?change=` names the change so it can be undone), `detect_image_type`, `label_content_type`, `UploadRateLimiter`,
   `commit_replacement` (the row-first byte-swap tail `replace` and `mutate::reconvert` share),
-  `delete_asset_files_and_row` (the delete tail `delete` and the folder purge share).
+  `delete_as_one_change` (the delete tail `delete`, `delete_many` and the folder delete share).
   - `http::assets::uploads` — chunked sessions: `CHUNK_SIZE` (8 MiB), `SESSION_IDLE_MS`,
     `UploadSession::accept_chunk`/`finish_chunk`, `UploadSessions` (`AppState.uploads`),
     `spawn_sweeper`, routes `create_session`/`put_chunk`/`complete_session`/`abort_session`,
@@ -96,12 +96,13 @@ Part of the shadowcat-codebase-assets skill; read it when changing or consuming 
     caps), `encode_cursor`/`decode_cursor`.
   - `http::assets::mutate` — `patch` (`PATCH /api/assets/{uuid}`), `bulk`
     (`POST /api/worlds/{world}/assets/bulk`), `original` (`GET …/original`, GM), `reconvert`
-    (`POST …/reconvert`, GM), `delete_folder` (`DELETE /api/asset-folders/{id}?assets=reparent|delete`).
+    (`POST …/reconvert`, GM), `delete_many` (`POST /api/worlds/{world}/assets/delete`, GM, `{ids, change?}`,
+    all or none; an id that names no asset is `NotFound`), `delete_folder` (`DELETE /api/asset-folders/{id}?assets=reparent|delete&change=`).
 - `ws::protocol` — `ServerMsg::AssetChanged { uuid, op: AssetOp, version }`, broadcast
   **out-of-band** via `Room::broadcast_aux`. `AssetOp` has four variants — `AssetOp::Created`,
   `AssetOp::Replaced`, `AssetOp::Moved`, `AssetOp::Deleted` — and `version` is always a real
-  ordering token: `1` for `Created`, bumped for `Replaced`, unchanged for `Moved`, the
-  pre-removal value for `Deleted`.
+  ordering token: `1` for `Created` (higher for a file an undo returns), bumped for `Replaced`,
+  unchanged for `Moved`, the pre-removal value for `Deleted`.
 - **`assets_fts`** — an FTS5 virtual table (`content`, `asset_id UNINDEXED`, `world_id
   UNINDEXED`, unicode61) declared in `0001_init.sql` alongside the documents FTS tables (see
   `shadowcat-codebase-documents-permissions`'s `data::search` seam for the document-side index,
@@ -121,7 +122,7 @@ Part of the shadowcat-codebase-assets skill; read it when changing or consuming 
   SHADOWCAT_IMAGE_MAX_BYTES) — the largest image file; forwarded to `process_staged` as `max_image_bytes`
   (see references/upload-validation.md).
 - Client core (`src/client/core/src/`): `asset-rest.ts` (`listAssets`, `uploadAsset`,
-  `replaceAsset`, `deleteAsset`, `queryAssets`, `patchAsset`, `bulkPatchAssets`,
+  `replaceAsset`, `deleteAssets`, `deleteAssetFolder`, `queryAssets`, `patchAsset`, `bulkPatchAssets`,
   `reconvertAsset`, `originalUrl`, `restErrorText`), `asset-upload.ts` (`startChunkedUpload`,
   `CHUNK_THRESHOLD_BYTES`, `ChunkedUploadError` — whose `partial` carries the asset a
   single-shot upload created when only the follow-up placement failed, so a caller repairs it
@@ -175,5 +176,22 @@ Part of the shadowcat-codebase-assets skill; read it when changing or consuming 
   through. `buildFolderDoc(world, name, parentId, sort = 0)` takes the allocated key as an
   explicit fourth argument; the `0` default serves a caller with no sibling list to allocate an
   append key from.
+
+## Delete and undo
+
+- `Room::delete_assets` (`ws::room::assets`, `AssetDelete`) writes asset rows, a deleted folder's
+  document and the undo record in one command (`data::sqlite::asset_writes`). Inside a program's
+  call `commands::call::change_id` names the change when the request does not.
+- `data::asset::removal`: `AssetStore`, `AssetWrite`, `RemovedAsset` (the record with both tag
+  lists and its trash ids, kept in `UndoRecord.removed`). A delete of files alone keeps no record
+  when the trash keeps nothing (`Trash::keeps`).
+- `ws::room::undo::assets` restores the rows and files one version up, and a redo deletes them
+  again. A file the trash no longer holds is skipped with a `file_gone` warning; a file whose folder
+  is not there returns to the top level. Only a GM's undo writes assets. A folder delete that keeps
+  its files records `MovedFiles`, and its undo moves them back into the folder.
+- Client: `Welcome.keeps_deleted_files` (`WorldSession.keepsDeletedFiles`) says whether a delete
+  can be undone; `AppContext.deleteAssets` / `deleteAssetFolder` put it on the undo list. The shell's
+  `LiveAssetResolver` (an `AssetResolver` whose URLs a reactive context follows) swaps a picture on
+  screen for the placeholder and back.
 
 - **Upload queue placement.** `AssetBrowser` renders `UploadQueue` inside its controls snippet, directly under the upload control (the snippet is rendered by both the horizontal and vertical layouts), not at the bottom of the content area.

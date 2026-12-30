@@ -14,8 +14,9 @@ Part of the shadowcat-codebase-realtime-sync skill; read it when editing ws::roo
     re-acquire `publish_guard` inside (tokio `Mutex` would deadlock). Both `publish` and
     `execute_move` call this as their commit step.
   - `Room::execute_move(repo, ctx, req: MoveRequestInputs)` — server-authoritative token move.
-    `MoveRequestInputs` groups `scene_id`/`token`/`path`/`ts`/`request_id` (avoiding a
-    >7-argument signature). **`scene_id` IS NOT TRUSTED and selects nothing.** The gate's scene is
+    `MoveRequestInputs` groups `scene_id`/`moves` (each token with its path)/`ts`/`request_id`.
+    Every token is judged (`plan_move`), then all positions commit in one write; refused tokens are
+    listed beside those that move (`MovesExecution`). **`scene_id` IS NOT TRUSTED and selects nothing.** The gate's scene is
     DERIVED from the token via `SceneEcs::token_move(token, &[])`, and every gate input keys on
     that; the request's `scene_id` is only checked for agreement and refused on mismatch (redundant
     defense-in-depth). Taking it as input is a total bypass of the wall + visibility gate with
@@ -27,7 +28,7 @@ Part of the shadowcat-codebase-realtime-sync skill; read it when editing ws::roo
     `get_explored().await` (no lock across await); `publish_guard` (tokio `Mutex`) is intentionally
     held across awaits. Calls `move_exec::execute_move` (pure, lock-free), then `commit_ops_locked`
     (single acquisition, no re-entry). Atomic single position write (`/engine/x` + `/engine/y`
-    OCC pre-image ops). Returns `MoveExecution { frame, .. }` — production code reads only `frame`
+    OCC pre-image ops). Each `MoveExecution { frame, .. }` — production code reads only `frame`
     (the full unclipped `Arc<ServerMsg::MoveStream>`, already registered in `moving`); the other
     fields (`scene`, `stop`, `duration_ms`) restate a subset of `frame`'s content and are compiled
     only for test builds — `mover_vision` (and its carried-light twin `mover_light`) is NOT one of
@@ -41,7 +42,7 @@ Part of the shadowcat-codebase-realtime-sync skill; read it when editing ws::roo
     unclipped `Arc<ServerMsg::MoveStream>`, not merely an epoch-ms value). Lazy expiry (no timer);
     absent or expired (`now >= end_ms`) entry allows the move. Updated by a direct `moving.insert`
     inside `execute_move`, still under `publish_guard`, after each successful commit; the caller
-    (`handle_move_request`) separately broadcasts `exec.frame` to the room via
+    (`handle_move_request`) separately broadcasts each move's `frame` to the room via
     `Room::broadcast_aux_shared` — the registry write and the broadcast are two distinct actions on
     the same frame, not one call. `execute_move` registers the entry BEFORE it fires region
     triggers, and a committed teleport (`apply_region_trigger_effects`, the funnel every

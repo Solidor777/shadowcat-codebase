@@ -85,7 +85,7 @@ Part of the shadowcat-codebase-combat skill; read it before changing rewind, the
   smuggling; it just isn't enforced by the derive itself on these two types the way it is on every
   other engine struct in this module.
 - **`combat::transition::start` RE-RESOLVES `movement`/`turn_control`/`effect_cleanup`/
-  `rewind_restore`/`forward_restore`/`effect_lifecycle` from `resolve_combat_rules`'s chain
+  `rewind_restore`/`forward_restore`/`effect_lifecycle`/`effect_link` from `resolve_combat_rules`'s chain
   (scene > world > system) every time a combat starts — these fields are a SNAPSHOT of the
   resolved chain at that moment, never authored state a `Create` op can pre-stamp and expect to
   survive.** A `combat` document's `Create` may set any value on these fields; `combat_start`

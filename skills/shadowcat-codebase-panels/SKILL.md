@@ -157,11 +157,16 @@ Covers every key file and seam of the panel manager: the layout reducer, engine 
   `#host` is a real page-layout element sized correctly by CSS from first paint, with no
   placeholder-then-correct lifecycle of its own. `#floatingOverlayRect` (in references/gotchas.md) reads `#host` for
   the identical reason. Any future size/origin read this engine adds must do the same.
-- **Escape for a floating panel is a registration with the shared coordinator, never a keydown
-  listener.** `DockviewEngine` registers each floating panel at `ESCAPE_PRIORITY.FLOATING_PANEL`
-  and keeps the unsubscribe in `#floatingEscapeSubs`, torn down with the panel's other floating
-  accessibility state in `#teardownFloatingA11y` and on engine dispose. A new per-panel Escape
-  behaviour registers the same way (see `shadowcat-codebase-client-shell`'s Escape coordinator).
+- **Escape for a panel is a registration with the shared coordinator, never a keydown
+  listener.** `PanelHost`'s `registerSlot` registers every slot at `ESCAPE_PRIORITY.PANEL`, with
+  `escapeCloses` as its filter: floating, popped-out and compact panels close on Escape, a docked
+  sheet closes when focus is inside it, and another docked panel does not. A popped-out window is
+  added with `escapeCoordinator.attach`. A new per-panel Escape behaviour registers the same way
+  (see `shadowcat-codebase-client-shell`'s Escape coordinator).
+- **The stage group gives and takes space first.** `#mountStage` gives it dockview's high layout priority,
+  and `patches/dockview-core@7.0.2.patch` makes dockview's split view honour that when a view is added, when
+  one is removed (closing a docked panel gives its width to the map; the stock code shares sizes
+  out equally) and when the host resizes. A dockview upgrade must re-create the patch.
 
 ## Gotchas
 

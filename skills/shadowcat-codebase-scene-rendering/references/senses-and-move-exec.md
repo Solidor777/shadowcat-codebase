@@ -113,6 +113,10 @@ Part of the shadowcat-codebase-scene-rendering skill; read it before changing sc
   remaining-step budget gating the diagonal corner branch.
 - **`Room::execute_move`'s per-turn movement-budget gate — owned here for placement/commit
   mechanics; the combat document shapes it reads are owned by `shadowcat-codebase-combat`.**
+  One `execute_move` call judges every token of a request (at most `MAX_INTENT_OPS_GM`, each once)
+  and writes all positions in one commit (`UndoKind::Move`), then the spent movement in a second
+  (`UndoKind::SpentFor`, `UndoRecord.spent`), so the drag is one undo. A refused token is left
+  out of the write; tokens sharing a combatant each walk on what the earlier ones left.
   Resolved under the SAME ECS read guard as every other gate input
   (`SceneEcs::active_combat_for_scene(token_scene)` then `SceneEcs::combatant_for_token`); a miss
   on either means no gate applies, never a refusal. `BudgetGate` carries no `TurnControl` field at

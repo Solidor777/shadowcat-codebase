@@ -105,11 +105,16 @@ Part of shadowcat-codebase-client-shell: the system contract, i18n, selection cl
   `turn`/`round` endpoints (a different `turn`, or the same `turn` in a later `round` — a lap), so
   a player's list is a subsequence of the GM's; nothing infers a turn from a `lifespan`
   decrement or a combatant delete (`shadowcat-codebase-combat`'s `combat::history` bullet, in its references/key-files-and-seams-01-types-snapshot-transitions.md).
+  A fall of `CombatEngine.turns_taken` is what emits `combat:rewind`, so a turn given to someone
+  earlier in the order is a turn change. Turn hooks carry `initiative`, and `combat:turn-start` also
+  `previous {combatantId, initiative}` (`COMBAT_HOOK_VERSION`).
   `CombatHookEmitter` emits in strict seq order. `WorldSession.dispatchIntent` returns
   `boolean`: `false` is the guarded drop before `enter()`/after `leave()` (warn + discard, no
   prediction), and `CombatController.dispatch` turns it into a thrown `CombatClientError`
   `"not-connected"`, so no `CombatApi` document helper returns an id for a dropped op
-  (`AppContext.dispatchIntent` keeps its void return shape for every other caller). The `"combat"`
+  (`AppContext.dispatchIntent` keeps its void return shape for every other caller;
+  `AppContext.commitIntent` is the same write for a caller that must not report success early:
+  `true` saved, `false` refused or not sent, `null` when the connection is lost before the answer). The `"combat"`
   subscription parses through `parseCombats(payload, logger)`, which reports a malformed frame
   through the session's logger — unlike `parseFootprints`, which stays silent — never a bare
   `console.warn`.

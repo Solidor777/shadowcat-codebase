@@ -8,6 +8,12 @@ Part of the shadowcat-codebase-client-shell skill; read it before touching undo 
   `undo-stack.ts`) holds it: `dropRedos` after a new change, `dropMovesOf` when another write
   changed a token's position. A request kind that changes documents must register its request id with the
   session, or its change is not listed.
+- One entry is one change: a move request (all its tokens), a template push (all its copies), and
+  an asset or folder delete through `AppContext.deleteAssets`/`deleteAssetFolder`, which module
+  code uses instead of the core REST calls. With `keepsDeletedFiles()` false a file delete is
+  final, so it is not listed and drops the redo entries. A move entry of a non-GM lists its tokens
+  (`UndoItem.playerMoveOf`): `dropMovesOf` takes a displaced token out of it and drops an emptied
+  entry.
 - `labelOf` and `labelName` (core `undo-label.ts`) with `tokenDisplayName` are the one naming rule
   for an entry and its warnings. `docTypeLabel` names a document type, so a module that adds one
   adds its singular and plural message keys.

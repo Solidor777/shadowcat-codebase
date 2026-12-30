@@ -83,7 +83,8 @@ Part of the shadowcat-codebase-templates skill. Read it before changing or revie
   server computes the plan from LIVE documents; conflict-free commits immediately (under
   `WriteOrigin::TemplateMerge`, confirmed to the client by the ordinary broadcast `Event` echo, not
   by `MergeResult` alone); conflicted returns the conflict set (per-instance for push) and writes
-  nothing. WITH `resolutions` (the caller's "theirs" paths, per instance for push): the server
+  nothing (a push with any conflicted instance writes no copy; a conflict-free one reads `Applied`,
+  meaning no conflict, and is written by the resolving call). WITH `resolutions` (the caller's "theirs" paths, per instance for push): the server
   RECOMPUTES the plan from live documents and rejects (`MergeErrorKind::StaleResolutions`/
   `UnknownResolution`/`Unresolvable`, each carrying the FRESH outcome) unless every submitted path
   is a CURRENT conflict path whose template side the current merged shape can take — there is no
@@ -131,12 +132,9 @@ Part of the shadowcat-codebase-templates skill. Read it before changing or revie
     `Unresolvable(MergeOutcome)` (each carries the fresh outcome so the client re-opens its modal
     without a round trip; `Unresolvable` is the ancestor/descendant conflict shape — the instance
     holds a scalar where the template edited a leaf inside a container, so "theirs" has nowhere
-    to land), and `Internal`. **Push commit contract:** instances commit ONE BY ONE (not atomically);
-    every resolution is folded before the first commit, so a resolutions rejection precedes any
-    write, while a commit failure mid-loop leaves the earlier instances committed with their
-    `Event`s broadcast — no ledger rides the error; the fresh outcome is recomputed from live
-    documents, in which an already-committed instance reads `Applied`, and a re-sent intent
-    commits the remainder.
+    to land), and `Internal`. **Push commit contract:** a push writes every copy in one command
+    (`UndoKind::Push`), so it is one history item, undone and redone as a whole; a commit failure
+    writes nothing and answers with the outcome recomputed from live documents.
   - Authorization: pull/revert require GM or the child's EFFECTIVE owner (server's
     `effective_owner` rule) AND every capability the computed `Update`'s change paths require
     (`required_cap_for_path`, the same predicate `apply_intent`'s per-op gate uses — never a
@@ -158,8 +156,8 @@ Part of the shadowcat-codebase-templates skill. Read it before changing or revie
     request/reply — the same shape as `pathfind`/`search`, distinct from `combat`/chat's
     broadcast-echo confirmation, because the reply itself carries the computed outcome). The
     controller sizes `opts.timeoutMs` per request: `MERGE_TIMEOUT_BASE_MS` for pull/revert,
-    plus `MERGE_TIMEOUT_PER_INSTANCE_MS` per visible instance for push (the server commits push
-    instances one by one before replying). `#inFlight` guards re-entry per child/template id
+    plus `MERGE_TIMEOUT_PER_INSTANCE_MS` per visible instance for push (the server merges every
+    instance before replying). `#inFlight` guards re-entry per child/template id
     while a reply is pending — a second send would race the first's commit and be refused as
     stale; `pull` and `revert` share the one window per child (a revert during a pending pull is
     dropped, and vice versa), `push` holds it per template.

@@ -29,22 +29,22 @@ Covers every file and seam of the asset pipeline: data::asset and its process, a
   in sync entirely by the five SQLite triggers named in the `assets_fts` seam in references/key-files-and-seams.md — inserting,
   renaming, deleting an asset row, or adding/removing a tag row, all update the index structurally
   via the schema, never via a Rust call from `commit_staged_asset`, `set_asset_tags`,
-  `refresh_derived_tags`, `update_asset_placement`, `delete_asset_files_and_row`, or any other of
+  `refresh_derived_tags`, `update_asset_placement`, `delete_asset_rows`, or any other of
   the six-plus write sites that touch `assets`/`asset_tags`. This is a deliberate design choice
   (over threading index-maintenance calls through every write site): a future write path added to
   either table gets the index for free and cannot forget to maintain it.
 - **All mutation routes are GM-ONLY, with no owner exception** — `upload`, chunked sessions,
-  `replace`, `delete`, `patch`, `bulk`, `reconvert`, `original`, `delete_folder` each go through
+  `replace`, `delete`, `delete_many`, `patch`, `bulk`, `reconvert`, `original`, `delete_folder` each go through
   `require_gm`. `serve` (and its `?variant=` form) and `GET /api/assets/{uuid}/meta` are the
   only membership-gated reads.
   `Asset.created_by` is provenance, never authority. A chunked session is additionally bound to
   the user who opened it (403 for anyone else).
 - **Commit ordering is per operation, and every file-op moves the whole sibling set.** Create
   (`commit_staged_asset`) is file-first-then-row; byte swaps (`commit_replacement`: replace,
-  reconvert) are row-first-then-file [[commit-db-row-before-swapping-file]]; delete is
-  row-first-then-trash (`discard_asset_files` moves the canonical and every sibling into the
-  server trash, or removes them at once when the operator sets `trash_retention = "disabled"`;
-  no asset code calls a raw unlink). A sibling absent at the staged stem REMOVES the stale one at the final
+  reconvert) are row-first-then-file [[commit-db-row-before-swapping-file]]; delete is part of the
+  room's write (`Room::delete_assets`, `data::asset::removal`): rows commit, then the canonical and
+  every sibling move to trash ids reserved in the undo record, or are removed at once when
+  `trash_retention = "disabled"`; no asset code calls a raw unlink. A sibling absent at the staged stem REMOVES the stale one at the final
   stem (a pass-through replace has no `.orig`; one over the decode bound has no derivatives).
 - **Every commit+file-op pair holds the read side of `AppState.write_barrier`** — and never
   the network-bound stream or the CPU-bound conversion (`process_staged_blocking`, on the
@@ -84,8 +84,8 @@ Covers every file and seam of the asset pipeline: data::asset and its process, a
   tags through `refresh_derived_tags_for_folder_subtree`, the same hook a folder rename runs.
   Deleting a folder cascades its sub-folders
   (document invariant) and `reparent_assets_of_deleted_folder` in `delete_document_tx` moves
-  each deleted folder's assets to its parent, children-first; `?assets=delete` purges them
-  first through `delete_asset_files_and_row` (client: `deleteAssetFolder`).
+  each deleted folder's assets to its parent, children-first; `?assets=delete` deletes them in the
+  same write (`AssetWrite.remove_folder`; client: `deleteAssetFolder`).
 - **`GET /api/worlds/{world}/assets` has two shapes**: no query parameter ⇒ bare `Asset[]`
   (the contract `listAssets`, `Assets.svelte`, `AssetPicker` and the e2e rely on); any parameter
   ⇒ `AssetPage`. `queryAssets` always sends `limit` so it never hits the bare form. The regex is
@@ -182,8 +182,8 @@ Covers every file and seam of the asset pipeline: data::asset and its process, a
 ## Gotchas
 
 - **`AssetChanged` is out-of-band** (`broadcast_aux`), never replayed on resync;
-  `AssetResolver.reconcile` repairs from any full listing. `Created`/`Moved` never change a
-  URL — they reload LISTINGS (the asset browser reloads from its `onAssetChanged` AppContext
+  `AssetResolver.reconcile` repairs from any full listing. `Created` also announces a file an undo
+  returned (version above 1, which clears the placeholder); `Created`/`Moved` reload LISTINGS (the asset browser reloads from its `onAssetChanged` AppContext
   subscription); `Replaced` changes bytes (rev bump); `Deleted` resolves to the placeholder;
   `Measured` (a sound's loudness correction was stored) only drops the cached asset meta and
   loudness (`worldSession`'s `onAssetChanged` returns before the resolver and the listeners). The upload's own `created` frame precedes any later
@@ -199,8 +199,9 @@ Covers every file and seam of the asset pipeline: data::asset and its process, a
   invariant above and `shadowcat-codebase-documents-permissions` for the op itself) — there is
   still NO asset-specific move route, and no client field-path Update can touch `parent_id`.
 
-- **Undo of a folder delete brings the files back** (`MovedFiles` in the undo record). Asset and
-  asset-folder rows keep their own menus; backups are of documents, never of uploaded files.
+- **An asset delete is one change, undoable while the trash keeps files** (one file, a selection, a
+  folder): references/key-files-and-seams.md, "Delete and undo". Asset and asset-folder rows keep
+  their own menus; backups are of documents, never of uploaded files.
 
 ## Pointers
 

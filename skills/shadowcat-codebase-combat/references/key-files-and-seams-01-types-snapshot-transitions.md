@@ -5,13 +5,14 @@ Part of the shadowcat-codebase-combat skill; read it when editing or locating th
 - `data::engine::combat` — every combat-family type and the chain resolver, all `#[ts(export)]`
   and `#[serde(deny_unknown_fields)]` (except the two internally-tagged enums, see the gotcha
   in references/gotchas.md): `CombatEngine` (`scene_id`, `active`, `round`, `turn`, `turn_control`, `order`,
-  `movement`, `effect_cleanup`, `effect_lifecycle`, `rewind_restore`, `forward_restore`),
+  `movement`, `effect_cleanup`, `effect_lifecycle`, `rewind_restore`, `forward_restore`,
+  `effect_link`, and `turns_taken`: up in `enter_turn` and `fast_forward`, down in `rewind`),
   `CombatantEngine` (`kind`, `initiative`, `tiebreak`, `resources`), `CombatantKind`
   (`Actor { token_id, actor_id }` | `Event { lifespan, message }`), `ResourceRegistryEngine`
   (`resources: BTreeMap<String, Resource>`), `Resource`/`ResourceBinding` (`Mirror { value }` |
   `Tracked { max, recover }`), `Recovery` (per-clock-boundary `Formula` amounts), `EffectEngine`
   (`active`, `transfer`, `duration`, `lifecycle`), `Duration`/`DurationUnit`/
-  `ExpiryPoint`, `Formula` (untagged `Number(f64) | Text(String)`),
+  `ExpiryPoint`/`InitiativeCount` (`Duration.count`, server-written), `EffectLink`, `Formula` (untagged `Number(f64) | Text(String)`),
   `MovementRules`/`Interpretation`/`Enforcement`/`TurnControl`, `TurnRecord`/`CapturedCombatant`/
   `EffectSnapshot`/`CombatHistoryEngine`/`MAX_TURN_HISTORY`, `CombatDefaults` (the override-chain
   shape, every field optional), and
@@ -89,6 +90,8 @@ Part of the shadowcat-codebase-combat skill; read it when editing or locating th
   `fast_forward` short-circuits `advance`'s ordinary transition walk only when `forward_restore`
   is set, the combat is active, a record exists at both the current cursor and the next, and
   `live_equals` proves nothing has diverged since the current record was captured.
+  A restore finds an effect by `EffectSnapshot.id`, not by its stored path, and keeps the live
+  `Duration.count`.
   Three properties of this seam are load-bearing and each one prevents a distinct failure:
   - **A record captures a NARROWED `CapturedCombatant` per combatant, never a whole `Document`.**
     `history::capture_combatant` keeps `id`/`name`/`permissions`/`owner`/`engine`/`system` and
@@ -127,6 +130,11 @@ Part of the shadowcat-codebase-combat skill; read it when editing or locating th
     client-side re-derivation of this walk; a player, who never receives the GM-only history
     document, gets the combat document's own `turn`/`round` endpoints (`turnWalk`). Nothing infers
     a turn from a `lifespan` decrement or a combatant delete.
+- `combat::transition::counted` — effects stored elsewhere that count the turns of a combatant that
+  leaves: by `CombatEngine.effect_link` (`combat.effectLink`, copied at start) `release` marks them
+  for deletion (`Turn`, or a creature without an initiative) or stamps `Duration.count`
+  (`Initiative`), which `pass` counts down each time the order passes that number and `round` at
+  the round boundaries. Effects on a deleted host go with it.
 - `combat::budget` (`BudgetInputs`, `MovementBudget`, `resolve_movement_budget`,
   `resource_cells`) — the ONE resolution of "this combatant's movement budget, in cells": the
   `ResourceBinding::Tracked` gate (a `Mirror` binding is no budget), the

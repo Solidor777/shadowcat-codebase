@@ -172,7 +172,9 @@ The per-file map of the combat family: types and chain resolver, snapshot, trans
 - **A combatant never outlives its creature.** A delete of the combatant, its token, or the
   actor of a combatant that names no token, takes it out (an actor's linked tokens go with it; a
   combatant on an unlinked token stays) through `combat::transition::leave` (a current turn passes as on advance; with nobody
-  left there is no turn and the combat is not running). Remove in the tracker is one delete.
+  left there is no turn and the combat is not running). Remove in the tracker is one delete. Effects
+  elsewhere that count its turns are deleted or counted by its initiative (`combat.effectLink`,
+  `combat::transition::counted`).
 - **A restarted turn fires its turn-end again**: where a turn starts, that combatant's turn-end key
   of the round is taken out and its turn-start key stays; only a turn set by hand takes out every
   turn-start and turn-end key of the round (`Room::fire_turn_round_triggers`). And `history::order_after` alone decides the order on rewind and replay.

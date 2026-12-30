@@ -15,7 +15,10 @@ Continues "Key files & seams" from key-files-and-seams-02-audio-db-bundle.md.
   directories older than `STAGING_GRACE_MS` (by modification time) through `remove_stale_staging`; an item whose
   size cannot be read counts as 0. Routes: `GET /api/admin/trash`, `POST .../empty`, `DELETE .../{entry_id}`.
   `AppState.trash` is `Arc<Trash>`; every function that discards takes `&Trash`, so a new
-  deleting call site needs the state threaded to it. Recovery is manual (move the item back to the manifest's original path).
+  deleting call site needs the state threaded to it. Recovery is manual (move the item back to the manifest's original path), except for an asset
+  delete's files, which the server takes back: `Trash::reserve` gives an id before the move
+  (`discard_as`), `holds` / `restore` bring the item back for an undo, and `Trash::keeps` is false
+  under `Disabled` (sent to clients as `Welcome.keeps_deleted_files`).
 - **Router port forwarding** (`portmap`, route `http::port_forward`, `GET`/`PUT
   /api/admin/portmap`, `AdminUser` only because the status carries the external address):
   `PortMapRuntime` (`AppState.portmap`) holds at most one mapping, in `Shared::slot`, written with

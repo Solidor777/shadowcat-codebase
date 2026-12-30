@@ -22,7 +22,7 @@ Read references/key-files-and-seams.md before editing any of these.
 | --- | --- |
 | Store | `CheckpointStore` (`prepare`/`write`/`make`, `list`, `read`, `read_checkpoint`, `update`, `delete`, `drop_old`, `discard_world`) |
 | Restore | `Room::restore` with `RestoreOf`, answering `RestoreReport` |
-| Automatic | `Room::checkpoint_before`, `AUTOMATIC_CHECKPOINT_OVER`, `AUTOMATIC_KEPT` |
+| Automatic | `Room::checkpoint_step`, `AUTOMATIC_CHECKPOINT_OVER`, `AUTOMATIC_KEPT` |
 | Routes and tools | `http::world_backups`, `http::server_backups` |
 | Client | `backup-browser` module, `backupMenuItems`, `notifyBackedUp`, `BackupNav`, `world-backup-rest`, `server-backup-rest` |
 

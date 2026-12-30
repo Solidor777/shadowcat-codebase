@@ -68,8 +68,9 @@ Read references/key-files-and-seams.md before editing any of these areas.
 
 ## Pointers
 
-- Backups as tools: `shadowcat-codebase-backups`. Undo, which covers a person's own tab only, not
-  a program's calls: `shadowcat-codebase-documents-permissions`.
+- Backups as tools: `shadowcat-codebase-backups`. Undo: `shadowcat-codebase-documents-permissions`.
+  A program's changes are recorded per key, apart from its owner's tabs; `change_undo` and
+  `change_redo` take them back (`Room::put_back_own`).
 - Module author's view of tab tools: `docs/site/guides/creating-a-module.md`.
 - Relationships: `graphify query "command list dispatch agent door tab tools"`.
 

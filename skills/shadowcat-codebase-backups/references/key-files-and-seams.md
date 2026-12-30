@@ -17,8 +17,7 @@ single backups. An unpacked list, backup or document line is at most 64 MiB.
   transaction, `write` makes the files, so a refused write leaves nothing. `drop_old` keeps the
   newest `AUTOMATIC_KEPT` of each kind the server made.
 - `checkpoint::names`: the name a GM knows a token or chat message by.
-- `Room::checkpoint_step` (inside a commit, files written after every check passed) and
-  `Room::checkpoint_before` (callers that do not hold `publish_guard`, such as a template push).
+- `Room::checkpoint_step` (inside a commit, files written after every check passed).
 - `ws::room::restore`: `Room::restore`, `RestoreOf` (documents, a whole world, settings),
   `RestoreReport`. With a whole world, a document the backup lacks is deleted. Deleting orders
   combatants first, since deleting a creature takes its combatant along.

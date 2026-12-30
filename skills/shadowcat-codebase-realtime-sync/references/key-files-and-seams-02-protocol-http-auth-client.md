@@ -159,6 +159,8 @@ Continues "Key files & seams" from key-files-and-seams-01-room-and-rate-limiter.
   `shadowcat-codebase-client-shell`. This subsystem's own concern is only that the field rides the
   existing Welcome frame — no new frame, no new connection-generation/watchdog interaction beyond
   what every other Welcome field already gets.
+- `ServerMsg::Welcome.keeps_deleted_files` says whether the server trash keeps deleted files, so
+  whether an asset delete can be undone (`shadowcat-codebase-assets`).
 - `webSocketConnect(url, connectTimeoutMs = 10_000)`: bounds
   the handshake so an accepted-but-never-upgraded socket settles (rejects + closes) instead of
   leaving `WsClient`'s `scheduleReconnect` path unreachable behind an unsettled connect promise. A single

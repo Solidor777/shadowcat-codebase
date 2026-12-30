@@ -2,22 +2,20 @@
 
 Part of shadowcat-codebase-client-shell: moveRequest/onMoveStream, shared ruler, cold-start bootstrap, external-module loading, boot() and navigate(), boot fetch bounds and deadline, and the WorldSession activation latch; read it before touching WorldSession, App boot or those seams.
 
-- `WsClient.moveRequest(scene, tokenId, path) → Promise<MoveStream>` — correlated-request mirror of
-  `pathfind`: sends `MoveRequest`, resolves with the broadcast `MoveStream` when the matching
-  `move_stream` frame arrives (mover's `request_id` correlates; the resolved value signals success
-  only — it does NOT drive animation), rejects on `move_error` or timeout (default 10 s). Pure
-  transport — no client-side movement logic. Keyed in the shared `pending` map alongside search and
-  pathfind.
+- `WsClient.moveRequest(scene, moves: TokenPath[]) → Promise<MoveReply>` — one `MoveRequest` for
+  every token; resolves once each has a `move_stream` or is named in the `move_error`
+  (`MoveReply {streams, refused}`; the value does NOT drive animation), rejects when all are refused
+  or on timeout (default 10 s). Pure transport, keyed in `pendingMoves`.
 - `WsClient.onMoveStream(cb) -> unsubscribe` — the actual playback seam: fires for EVERY scene
   viewer (mover + observers) on every broadcast `MoveStream`, independent of the `moveRequest`
   promise. Listeners survive reconnects (not cleared by `failPending`).
 - `AppContext.moveRequest` — AppContext seam wired through
-  `WorldSession`; consumed by scene-tools measure-tool route-commit (sends `MoveRequest`, awaits the
-  signal-only resolution, does NOT locally animate — the `TokenAnimator` plays back from the
+  `WorldSession`; consumed by the select tool's drag (every route in one request) and by the
+  measure-tool route-commit (sends `MoveRequest`, awaits the signal-only resolution, does NOT locally animate — the `TokenAnimator` plays back from the
   broadcast, not the promise). Route-commit is request-only: no optimistic local dispatch, and no
   client-side chaining of collinear path runs. It takes an optional `gesture` object (the identity
   every request of one user gesture shares); `WorldSession.moveRequest` echoes it on each
-  `AppContext.onMoveOutcome` record (`outcome` `"executed"`/`"truncated"`/`"rejected"`, where
+  `AppContext.onMoveOutcome` record, one per token (`outcome` `"executed"`/`"truncated"`/`"rejected"`, where
   `"rejected"` covers a server refusal, the correlated-request timeout AND a dropped or absent
   socket — the last rejects with `NotConnectedError`). `Stage` is the ONE consumer of those
   outcomes and raises the rejection notice through `noticeOncePerGesture` (`@shadowcat/core`); a

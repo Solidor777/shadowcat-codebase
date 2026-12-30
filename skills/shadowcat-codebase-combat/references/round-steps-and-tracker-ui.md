@@ -6,7 +6,7 @@ Read before editing `combat::transition`'s round steps, `combat::history`'s rete
 
 - `combat::handle_combat_intent` dispatches **twelve** `ClientMsg::Combat*` variants: `CombatStart`, `CombatPause`, `CombatEnd`, `CombatAdvance`, `CombatRewind`, `CombatAdvanceRound`, `CombatRewindRound`, `CombatRoll`, `CombatResource`, `CombatSort`, `CombatSetTurn`, `CombatSetOrder`. `run_intent` and `ws::conn`'s routing match both name all twelve; adding another means editing both (and the request-id match the session pause reads).
 - `CombatStart`, `CombatPause`, `CombatEnd`, `CombatRewind`, `CombatAdvanceRound`, `CombatRewindRound` and `CombatSort` are GM-only in `combat::authorize` (its catch-all arm, which consults no combatant). The two round intents never take the `TurnControl::OwnerMayEnd` owner path: an owner may end their own turn, never skip or rewind a round. A refused command commits nothing and writes no history.
-- `transition::advance_round_with_trigger_plan` walks to the first turn of the next round and writes one history record per turn crossed, in ONE command. `CombatAdvanceRound` is one of the three intents (with `CombatStart` and `CombatAdvance`) that return crossed boundaries for `Room::commit_combat_and_fire`.
+- `transition::advance_round_with_trigger_plan` walks to the first turn of the next round and writes one history record per turn crossed, in ONE command. After a turn picked by hand only the entries with no turn record this round get their turn (`owed_turns`), those behind the current one included. `CombatAdvanceRound` is one of the three intents (with `CombatStart` and `CombatAdvance`) that return crossed boundaries for `Room::commit_combat_and_fire`.
 
 ## Rewind by round
 
@@ -35,8 +35,10 @@ Read before editing `combat::transition`'s round steps, `combat::history`'s rete
 ## Set turn, set order, and order after a rewind
 
 - `CombatSetTurn` (`set_turn_with_trigger_plan`) and `CombatSetOrder` (`set_order`: every id of
-  the present order exactly once, the turn stays) are called by tools; the tracker has no control
-  for them and the client controller sends the other ten. Errors: `EventTurn`, `BadOrder`,
+  the present order exactly once, the turn stays) are called by tools and by the client
+  (`CombatApi.setTurn`; `CombatSetOrder` has no client control). The GM's row menu offers "Set turn",
+  greyed with its reason while the turn cannot be given (not running, already their turn), never on
+  an event row; the round does not change. Errors: `EventTurn`, `BadOrder`,
   `NotInCombat`.
 - History records hold no present order. `order_after` sorts (`rebuild_order`) when initiative or
   tiebreak differ, else keeps the present order (`keep_order`) and puts a brought-back combatant

@@ -40,7 +40,8 @@ Part of the shadowcat-codebase-commands skill.
 ## Tab relay (`src/server/src/ws/tabs.rs`)
 
 - A tab sends `tab_register` (with how long ago it had focus) and `tab_focus`, receives
-  `tab_call`, answers `tab_result`. It is offered only to programs of its own user, whether or not
+  `tab_call`, answers `tab_result` (a `TabImage` may go beside the value; `RuntimeAnswer`
+  carries it and the door adds an image block). It is offered only to programs of its own user, whether or not
   it has had focus; a call with no `tab` goes to the one focused last. `Connected` removes it when
   the socket goes.
 - Limits: `CALL_LIMIT` per call, `MAX_TOOLS` and `MAX_DECLARED_BYTES` per tab. A timeout or a
@@ -53,7 +54,9 @@ Part of the shadowcat-codebase-commands skill.
 - `TabToolRegistry` (`@shadowcat/core` `tab-tools.ts`): `register` for a module's tool (named
   `<module id>__<name>`, removed by `removeModule` on unload), `answer` for a built-in command that
   runs in the tab, `call` (a thrown `TabToolRefusal` gives its reason; anything else, and an
-  answer that is not JSON, is `failed`).
+  answer that is not JSON, is `failed`). A tool that returns a `TabToolImage` answers with a
+  picture; element_picture (a `panel` or a `selector`, `match` among several) is the core one
+  (`shell` `elementPicture.ts`).
 - `WorldSession.tabTools` sends the list with `WsClient.registerTab` and answers calls with
   `WsClient.answerTabCall`. `Table.svelte` adds the engine's own with `registerCoreTabTools`
   (`shell` `coreTabTools.ts`). A core tool drives the same state the screen uses, through

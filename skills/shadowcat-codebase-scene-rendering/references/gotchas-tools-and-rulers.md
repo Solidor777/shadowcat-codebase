@@ -55,7 +55,8 @@ Part of the shadowcat-codebase-scene-rendering skill; read it before changing th
   one through it (a weakly held set; no gesture means it always raises), and is the single notice
   owner for every source a gesture can reach: the tools' own route-failure notices (the measure
   tool's commit uses the commit's identity as its gesture; the select tool's drag release makes one
-  object per drag covering one `pathfind`+`moveRequest` pair per token) AND the host's rejection
+  object per drag covering each token's `pathfind` and the one `moveRequest` that carries every
+  route) AND the host's rejection
   notice. `AppContext.moveRequest` takes the optional `gesture`; `WorldSession.moveRequest` echoes
   it on every published `onMoveOutcome` record, and `Stage` is the ONE consumer of those outcomes —
   a tool never raises a notice for a rejected `moveRequest` itself, or the player sees two. Tool

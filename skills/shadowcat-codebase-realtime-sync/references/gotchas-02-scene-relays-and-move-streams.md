@@ -95,8 +95,9 @@ Continues "Gotchas" from gotchas-01-egress-resync-correlated-requests.md.
 - **MoveRequest → MoveStream (broadcast):** `MoveStream` is an **aux broadcast frame** — sent
   via `Room::broadcast_aux_shared` like `ScenePing`, carrying NO seq number (it is cosmetic
   playback data, not an authoritative document event; it never touches the `RingBuffer`/gap-resync
-  path). `MoveRequest` is still a one-shot correlated pair for the mover's promise (resolves on the
-  matching `move_stream` frame via `pending` map), but `MoveStream` is broadcast to ALL scene
+  path). `MoveRequest` carries `moves: [{token_id, path}]` and is answered by one `move_stream`
+  per token that moves plus at most one `move_error` whose `tokens` names the refused ones, in either
+  order; the client settles when every token is accounted for (`pendingMoves`), but `MoveStream` is broadcast to ALL scene
   viewers, not just the mover — the **per-recipient egress transform** (mover full incl.
   `moverVision` + `moverLight`; observer clipped to the samples they can SEE — line of sight AND
   illumination, the lit mask's own predicate — with `moverVision: null` and `moverLight` reduced
@@ -115,7 +116,7 @@ Continues "Gotchas" from gotchas-01-egress-resync-correlated-requests.md.
   only (a non-GM, or a GM with a see-as: `egress_loop`'s `own_move || mover_light.is_some()`),
   re-clipping every other in-flight stream in the scene against the changed sight
   (`shadowcat-codebase-scene-rendering` covers this re-emit path in full).
-  `handle_move_request` dispatches `Room::execute_move`, then broadcasts `MoveStream` to the scene.
+  `handle_move_request` dispatches `Room::execute_move`, then broadcasts each `MoveStream` to the scene.
   Client animation is driven by `TokenAnimator.animateSamples` (time-tagged playback, catch-up on
   late arrival, gap/occlusion detection: gap threshold = `minConsecutiveDelta × 1.5` where
   `minConsecutiveDelta` is the minimum positive inter-sample interval across all consecutive pairs;
@@ -130,8 +131,8 @@ Continues "Gotchas" from gotchas-01-egress-resync-correlated-requests.md.
   `MoveRequest` and waits; the server validates, executes, and broadcasts `MoveStream`. The client
   MUST NOT apply an optimistic position update for a gated move. The atomic position `Event` (from
   `commit_ops_locked`) is the authoritative document update; the `MoveStream.samples` drive
-  cosmetic animation for all scene viewers. The `moveRequest` promise resolves on success (the
-  `MoveStream` frame) but the animation is broadcast-driven — no local `animateAlongPath` call
+  cosmetic animation for all scene viewers. The `moveRequest` promise resolves with the
+  `MoveReply` (rejecting only when every token is refused) but the animation is broadcast-driven — no local `animateAlongPath` call
   on the mover side.
 - **`Egress::Frame`'s payload stays plain `Arc<ServerMsg>`** — every construction site
   (`ws::conn`) is a locally-synthesized non-`Event` frame (a `Reject`, a chat error, a plain

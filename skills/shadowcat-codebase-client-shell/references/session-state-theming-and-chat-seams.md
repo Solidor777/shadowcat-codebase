@@ -139,7 +139,8 @@ Part of shadowcat-codebase-client-shell: the ui_state persistence pipeline, them
   `AppContext.onAssetChanged(cb)` subscribes to `AssetChangedNotice`s (one per `AssetOp`: create, replace, move
   or delete; each carries the asset's authoritative `version`) and returns an unsubscribe. A replace or a delete
   changes what a URL serves, and the resolver already reflects it before `cb` runs; a create or a move means a
-  listing is stale, so a listing consumer refetches in `cb`. The `measured` op (a stored
+  listing is stale, so a listing consumer refetches in `cb`; a
+  create also announces a file that an undo returned, whose URL serves again. The `measured` op (a stored
   sound loudness correction) never reaches `cb` or the resolver: `WorldSession`'s handler only drops that
   asset's cached meta and loudness.
 - **`SegmentList.svelte`/`RollTooltip.svelte` live in `@shadowcat/ui-kit`**, not
