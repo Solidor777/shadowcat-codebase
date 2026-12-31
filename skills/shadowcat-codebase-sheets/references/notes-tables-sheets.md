@@ -33,9 +33,9 @@ through `setField`/`setFields`, never a hand-derived path shape.
 - **Note sharing and presenting:** the sheet mounts ui-kit's `PermissionsEditor` (default role, per-user
   overrides through `UserMultiSelect`, an opt-in GM role; it reads the stored permission set raw as the
   OCC old value and is gated on `canEdit` of `/permissions`). `SheetHost` has no extension point for
-  it, so the sheet mounts it directly. The "Present to players" button shares a private note first
+  it, so the sheet mounts it directly. The "Present" button shares a private note first
   with an ordinary visibility Update, then calls `ctx.notes.present`; the server never presents an
-  unshared note, and a refusal surfaces as a notice. A success notice counts the members other than the viewer whose `ctx.presence` entry is true (the server presents to every connected client, so this is the real recipient count; a co-GM online is counted) and uses `ctx.plural("sheetNote.presented", n, { n })`, so 0 reads "0 players".
+  unshared note, and a refusal surfaces as a notice. A success notice counts the members other than the viewer whose `ctx.presence` entry is true (the server presents to every connected client, so this is the real recipient count; a co-GM online is counted) and uses `ctx.plural("sheetNote.presented", n, { n })`, so 0 reads "0 online players".
 - **Note pages and TOC:** `NoteEngine.kind` (`NotePageKind` text, image, pdf, video; the media kinds
   carry an `asset_id`) is read with `parseNotePageKind`, which fails closed to text; the media block
   renders through `ctx.assets.url` with a placeholder for a deleted or failing asset, and "Change
@@ -44,7 +44,7 @@ through `setField`/`setFields`, never a hand-derived path shape.
   intercepted to scroll with `findAnchor` instead of navigating; the sanitizer admits fragment-only
   URLs for exactly this (see `shadowcat-codebase-chat`).
 - **Note tree:** children come from `ctx.documents.query(NOTE_DOC_TYPE)` filtered
-  `parent_id === docId`, ordered by `(engine.sort, created_at)`; "New child note" (gated on
+  `parent_id === docId`, ordered by `(engine.sort, created_at)`; "Add child" (gated on
   `ctx.canCreate(NOTE_DOC_TYPE)`) calls `buildNoteDoc(ctx.world, t("sheetNote.untitled"), "",
   { parentId: docId, owner: ctx.selfId })` then opens it. The notes PANEL builds the same shape
   for the whole tree via `buildNoteTree` (`shadowcat-codebase-client-shell` — the notes module).

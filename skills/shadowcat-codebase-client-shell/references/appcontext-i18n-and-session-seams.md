@@ -53,7 +53,7 @@ Part of shadowcat-codebase-client-shell: the system contract, i18n, selection cl
   pulling a ui-kit-owned singleton into shell-built `Deps`.
 - **`AppContext.scene` (`SceneInteraction`) is the one seam a module uses to move the camera.**
   `panToPoint(x, y, opts?)` and `panToToken(tokenId, opts?)` forward to the attached render host
-  and no-op while none is attached. `ActorsPanel`'s "locate on scene" row action calls
+  and no-op while none is attached. `ActorsPanel`'s "Locate" row action calls
   `ctx.scene.panToToken` (disabled while the actor has no token on the viewed scene), and
   `PanToOptions.flash` makes the engine's `panToToken` show the token's selection highlight for `TOKEN_FLASH_MS` (1500 ms) without changing the selection (`ActorsPanel`'s locate action passes it; reduced motion is identical, since the highlight has no animation). `ToolRail`'s pan-to-owned button calls `ctx.scene.panToPoint` at the centroid of the user's owned
   tokens. A module never reaches the render engine directly.

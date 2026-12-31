@@ -180,7 +180,9 @@ Part of the shadowcat-codebase-assets skill; read it when changing or consuming 
 ## Delete and undo
 
 - `Room::delete_assets` (`ws::room::assets`, `AssetDelete`) writes asset rows, a deleted folder's
-  document and the undo record in one command (`data::sqlite::asset_writes`). Inside a program's
+  document and the undo record in one command (`data::sqlite::asset_writes`). Files already gone
+  are skipped; when no named file is left and no folder is named it answers `NotFound` and writes
+  nothing, so the loser of two deletes at once sends no empty command. Inside a program's
   call `commands::call::change_id` names the change when the request does not.
 - `data::asset::removal`: `AssetStore`, `AssetWrite`, `RemovedAsset` (the record with both tag
   lists and its trash ids, kept in `UndoRecord.removed`). A delete of files alone keeps no record
